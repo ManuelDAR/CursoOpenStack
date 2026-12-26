@@ -1,0 +1,74 @@
+# ── Credenciales y secretos — NUNCA versionar ─────────────────────
+# El repositorio es público: esta lista es una medida de seguridad.
+# Archivos RC y de nube con credenciales reales (cubre admin-openrc.sh)
+*openrc*
+clouds.yaml
+clouds.yml
+secure.yaml
+secure.yml
+passwords.yaml
+passwords.yml
+
+# Claves privadas
+*.pem
+*.key
+id_rsa
+id_ed25519
+*.p12
+*.pfx
+secrets/
+
+# Tokens y archivos de sesión (acotados a extensiones concretas)
+*.token
+*.secrets
+*.credentials
+.token
+*.netrc
+
+# ── Configuración local ───────────────────────────────────────────
+config/kolla/globals.yml
+config/kolla/multinode.ini
+config/kolla/passwords*
+config/devstack/local.conf
+config/inventory/*
+
+# ── Copias del repositorio ────────────────────────────────────────
+.git-respaldo/
+
+# ── Evidencias con datos sensibles ────────────────────────────────
+evidencias/**/local-*
+
+# ── Archivos del sistema y del editor ─────────────────────────────
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ── Entornos virtuales y temporales ───────────────────────────────
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.tmp
+*.log
+*.bak
+
+# ── Variables de entorno ──────────────────────────────────────────
+.env
+.env.*
+
+# ── Plantillas legítimas (siempre se versionan) ───────────────────
+# Deben colocarse al final: las negaciones ganan a los patrones
+# anteriores. Sin esto, config/kolla/passwords* ocultaría también
+# passwords.example.
+!*.example
+!config/inventory/*.example
+!.env.example
+# Informes y borradores locales
+reports/
+**/local-*

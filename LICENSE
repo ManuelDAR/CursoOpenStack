@@ -1,0 +1,55 @@
+# Licencia
+
+## Contenido documental
+
+El contenido documental original de este proyecto (textos, diagramas, laboratorios y
+ejercicios) se publica bajo la licencia:
+
+**Creative Commons Atribución 4.0 Internacional (CC BY 4.0)** —
+<https://creativecommons.org/licenses/by/4.0/>
+
+Eres libre de compartir y adaptar el material para cualquier fin, incluso comercialmente,
+siempre que otorgues la atribución correspondiente.
+
+## Contenido de terceros
+
+Este repositorio no redistribuye copias literales de temarios ni documentos de terceros. Las
+referencias a programas formativos externos (como los de **C-DAC** o **Mirantis**) y a documentos
+con derechos reservados (como el *Candidate Handbook* de la OpenInfra Foundation) se incluyen
+únicamente como **resúmenes propios parafraseados**, junto con su URL oficial, fecha de consulta
+y, cuando procede, su suma SHA-256 en
+[Referencias oficiales](docs/referencias/referencias-oficiales.md).
+
+OpenStack, OpenInfra y los nombres de sus proyectos son marcas registradas de la OpenInfra
+Foundation. Este proyecto es independiente y no está afiliado ni respaldado por OpenInfra
+Foundation.
+
+## Código
+
+Los scripts, configuraciones de ejemplo y utilidades incluidas se publican bajo la licencia:
+
+**MIT License** (texto canónico en inglés; la traducción no es el texto legal)
+
+```text
+MIT License
+
+Copyright (c) 2026 ManuelDAR
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

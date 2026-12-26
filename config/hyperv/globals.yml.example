@@ -1,0 +1,45 @@
+# ─────────────────────────────────────────────────────────────
+# Plantilla globals.yml — Fase E2a (Perfil A: todo en uno sobre Hyper-V)
+# Módulo: M2-2 · OpenStack 2024.1 Caracal con Cinder (LVM) y Swift (XFS)
+# Impacto: [PLANTILLA] — sin contraseñas; los secretos van en /etc/kolla/passwords.yml (chmod 600)
+# Estado: 🟦 PROPUESTO — contrastado con Kolla-Ansible 2024.1 y registros públicos (2026-12-22)
+# Uso: copiar a /etc/kolla/globals.yml en la VM y ajustar nombres reales de interfaz e IP
+# ─────────────────────────────────────────────────────────────
+
+# Identidad y registro de imágenes (2024.1 Caracal, estado Unmaintained: solo laboratorio aislado)
+# ⚠️ Antes de fijar docker_registry y docker_namespace, ejecuta la prueba reproducible del
+# Paso 6.1 de M2-2 y archiva <AAAA-MM-DD>_m2-2-paso6_registro-imagenes_lab-aio.md:
+#   - Caso A (por defecto en 2024.1, si devuelve 2024.1-ubuntu-jammy): quay.io / openstack.kolla
+#   - Caso B (si quay.io no devuelve 2024.1-* y Docker Hub sí):        docker.io / kolla
+docker_registry: "<REGISTRO_CONFIRMADO>"
+docker_namespace: "<NAMESPACE_CONFIRMADO>"
+kolla_base_distro: "ubuntu"
+openstack_release: "2024.1"
+
+# Motor de contenedores (docker es el valor por defecto en 2024.1; podman también soportado)
+kolla_container_engine: "docker"
+
+# Red (esquema de 2 NIC: NIC1 gestión/API/túnel/almacenamiento, NIC2 externa sin IP)
+network_interface: "eth0"                     # sustituir por nombre real de NIC1 (ip -br addr)
+neutron_external_interface: "eth1"            # NIC2: br-ex, ACTIVA y SIN dirección IP
+kolla_internal_vip_address: "172.16.10.250"   # dirección IP libre en 172.16.10.0/24 (distinta de <IP_VM>)
+# HAProxy y Keepalived: valores por defecto ("yes") en la guía rápida all-in-one y la guía de
+# HAProxy de Kolla-Ansible 2024.1 (alternativa: fijar ambos en "no" usando la IP real de NIC1).
+enable_haproxy: "yes"
+
+# Mecanismo de red ML2/OVS explícito (por defecto en 2024.1; alineado con referencia COA)
+neutron_plugin_agent: "openvswitch"
+
+# Cómputo (exige haber superado el laboratorio M2-1-01 y disponer de /dev/kvm)
+nova_compute_virt_type: "kvm"
+
+# Almacenamiento de bloques — Cinder (backend LVM; requiere VG cinder-volumes previo)
+enable_cinder: "yes"
+enable_cinder_backend_lvm: "yes"
+
+# Almacenamiento de objetos — Swift (requiere discos XFS KOLLA_SWIFT_DATA y anillos previos)
+enable_swift: "yes"
+
+# Seguridad del laboratorio aislado (TLS desactivado por defecto en el lab; riesgo documentado)
+kolla_enable_tls_internal: "no"
+kolla_enable_tls_external: "no"
