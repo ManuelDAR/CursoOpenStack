@@ -20,7 +20,7 @@ Al terminar este módulo debes poder:
 4. Narrar de extremo a extremo qué ocurre cuando un usuario solicita una instancia, tanto en
    lenguaje llano como en el flujo técnico entre servicios.
 5. Distinguir los modos y herramientas de despliegue, justificando por qué este curso emplea
-   Kolla-Ansible sobre la rama `unmaintained/2024.1` (Caracal).
+   Kolla-Ansible sobre la rama `stable/2026.1` (Gazpacho).
 6. Reconocer los dominios del examen COA y sus pesos relativos para priorizar el estudio.
 
 ## Conocimientos previos
@@ -87,27 +87,28 @@ Los hitos principales del proyecto (contrastados con documentación de OpenStack
 ### Ciclo de versiones y relación con el curso
 
 OpenStack publica **dos versiones al año** (primavera y otoño) siguiendo orden alfabético y un
-identificador numérico `AAAA.1` / `AAAA.2`. En la tabla histórica siguiente se muestran las
-versiones recientes verificadas en [releases.openstack.org](https://releases.openstack.org/)
-(consultada el 2026-12-22); las posteriores a Caracal aparecen **solo como contexto histórico**, ya
-que **la versión objetivo de este curso es 2024.1 Caracal**:
+identificador numérico `AAAA.1` / `AAAA.2`, alternando lanzamientos **SLURP** (*Skip Level Upgrade
+Release Process*, como `2024.1`, `2025.1` y `2026.1`) con lanzamientos intermedios. En la tabla
+siguiente se muestran las versiones recientes verificadas en
+[releases.openstack.org](https://releases.openstack.org/) (consultada el 2026-12-26):
 
 | Versión | Nombre | Publicación | Estado en `releases.openstack.org` | Papel en este curso |
 |---|---|---|---|---|
-| **2024.1** | **Caracal** | 2024-04-03 | *Unmaintained* (`unmaintained/2024.1`) | **Objetivo del laboratorio** (⚠️ versión del examen COA **inferida**; ver [Requisitos y versiones](../00-requisitos-y-versiones.md#4-evidencia-sobre-la-versión-evaluada-en-el-examen-coa)) |
-| 2024.2 | Dalmatian | 2024-10 | Contexto histórico | Solo referencia histórica |
-| 2025.1 | Epoxy | 2025-04 | Contexto histórico | Solo referencia histórica |
-| 2025.2 | Flamingo | 2025-10 | Contexto histórico | Solo referencia histórica |
-| 2026.1 | Gazpacho | 2026-04-01 | *Maintained* | Solo referencia histórica |
+| 2024.1 | Caracal | 2024-04-03 | *Unmaintained* (SLURP) | **Histórico** (archivado por falta de imágenes públicas en [CARACAL-2024.1-ESTADO.md](../historico/CARACAL-2024.1-ESTADO.md)); versión del examen COA **inferida** |
+| 2024.2 | Dalmatian | 2024-10-02 | *End of Life* | Solo referencia histórica |
+| 2025.1 | Epoxy | 2025-04-02 | *Unmaintained* (SLURP) | Solo referencia histórica (origen del salto SLURP soportado `2025.1 → 2026.1`) |
+| 2025.2 | Flamingo | 2025-10-01 | *Maintained* | Solo referencia histórica |
+| **2026.1** | **Gazpacho** | **2026-04-01** | ***Maintained* (SLURP hasta 2027-10-27)** | **Versión activa del laboratorio (instalación nueva)** — ver [Requisitos y versiones](../00-requisitos-y-versiones.md#4-relación-entre-la-versión-del-laboratorio-20261-y-el-examen-coa) |
 | 2026.2 | Hibiscus | 2026-09-30 | *Maintained* | Solo referencia histórica |
-| 2027.1 | Indri | En desarrollo | *Development* | Solo referencia histórica |
+| 2027.1 | Indri | En desarrollo | *Development* (SLURP) | Solo referencia histórica |
 
 > **Relación con la certificación COA.** La certificación *Certified OpenStack Administrator* (COA)
 > es la certificación profesional oficial ofrecida por la OpenInfra Foundation. Evalúa la operación
-> diaria mediante CLI y Horizon sobre una versión concreta, no la instalación del clúster. Como
-> Caracal está en estado *Unmaintained* (sin parches de seguridad oficiales), su despliegue es
-> válido únicamente en un **laboratorio aislado de estudio** (consulta las mitigaciones en
-> [Requisitos y versiones](../00-requisitos-y-versiones.md#31-estado-unmaintained-y-mitigación-de-riesgos)).
+> diaria mediante CLI y Horizon, no la instalación del clúster. Tras archivarse Caracal 2024.1 por
+> ausencia de imágenes públicas descargables, el laboratorio se prepara como una **instalación
+> nueva de OpenStack 2026.1 Gazpacho** (SLURP, *Maintained*), manteniendo siempre el aislamiento y
+> las medidas de higiene de laboratorio (consulta
+> [Requisitos y versiones](../00-requisitos-y-versiones.md#31-ciclo-slurp-maintained-e-higiene-de-seguridad-del-laboratorio)).
 
 ### Comprueba lo aprendido (M1-A.1)
 
@@ -115,8 +116,9 @@ que **la versión objetivo de este curso es 2024.1 Caracal**:
    aportaron cada uno?
 2. ¿Por qué existe un Comité Técnico (TC) y líderes de proyecto (PTL) dentro de la OpenInfra
    Foundation en lugar de que una sola empresa controle OpenStack?
-3. Si 2024.1 Caracal figura en estado *Unmaintained*, ¿por qué la elegimos para el laboratorio de
-   estudio y qué condición de seguridad es irrenunciable al desplegarla?
+3. ¿Por qué el laboratorio del curso utiliza **OpenStack 2026.1 Gazpacho** (SLURP, *Maintained*)
+   mediante instalación nueva en lugar de 2024.1 Caracal, y qué reglas de higiene de seguridad
+   siguen siendo irrenunciables al desplegarlo?
 
 ---
 
@@ -137,7 +139,7 @@ dominio**, junto con el panel web **Horizon** y el servicio de inventario **Plac
 | **Cinder** | `cinder` | Almacenamiento de bloques: volúmenes persistentes, tipos de volumen, instantáneas y copias de seguridad |
 | **Swift** | `swift` | Almacenamiento de objetos: contenedores, objetos con metadatos y control de permisos HTTP |
 | **Horizon** | `horizon` | Panel web gráfico que consume exactamente las mismas API REST que el cliente CLI |
-| **Placement** | `placement` | Registro de inventarios y consumo de recursos físicos de los nodos de cómputo (extraído de Nova en la versión Stein y separado por completo en Train; verificado en [docs.openstack.org/placement/2024.1/](https://docs.openstack.org/placement/2024.1/) el 2026-12-22) |
+| **Placement** | `placement` | Registro de inventarios y consumo de recursos físicos de los nodos de cómputo (extraído de Nova en la versión Stein y separado por completo en Train; verificado en [docs.openstack.org/placement/2026.1/](https://docs.openstack.org/placement/2026.1/) el 2026-12-26) |
 
 ### Tabla de equivalencias con un proveedor de nube pública conocido
 
@@ -247,20 +249,23 @@ y **Placement** para llevar la contabilidad exacta de recursos disponibles en ca
 │  glance-api               │     └─────────────┬─────────────┘
 │  cinder-api               │                   │
 │  horizon                  │                   │
-│  MariaDB · RabbitMQ       │     ┌─────────────▼─────────────┐
-│  Memcached · Placement    │     │   NODO DE ALMACENAMIENTO  │
-└─────────────┬─────────────┘     │  ───────────────────────  │
-              └──────────────────►│  cinder-volume (LVM)      │
-                                  │  VG cinder-volumes        │
-                                  │  Swift (discos XFS/rings) │
+│  MariaDB · ProxySQL       │     ┌─────────────▼─────────────┐
+│  RabbitMQ · Memcached     │     │   NODO DE ALMACENAMIENTO  │
+│  Placement · HAProxy      │     │  ───────────────────────  │
+└─────────────┬─────────────┘     │  cinder-volume (LVM)      │
+              └──────────────────►│  VG cinder-volumes        │
+                                  │  tgtd / iscsid            │
                                   └───────────────────────────┘
 ```
 
-> **Reparto de agentes de red (ML2/OVS en 2024.1).** El laboratorio fija explícitamente
-> `neutron_plugin_agent: "openvswitch"` (valor por defecto en Kolla-Ansible 2024.1; consulta
-> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241)).
+> **Reparto de agentes de red y almacenamiento (2026.1).** El laboratorio fija explícitamente
+> `neutron_plugin_agent: "openvswitch"` (valor por defecto en Kolla-Ansible 2026.1; el antiguo
+> mecanismo `linuxbridge` fue retirado; consulta
+> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261)).
 > Con Open vSwitch clásico y DVR desactivado, los agentes L3, DHCP y metadatos corren en el grupo
-> `network` (el controlador) y en los nodos de cómputo solo corre el agente OVS de capa 2.
+> `network` (el controlador) y en los nodos de cómputo corre el agente OVS de capa 2. En 2026.1,
+> **ProxySQL** balancea automáticamente el acceso a MariaDB y **Swift** ya no se despliega mediante
+> Kolla-Ansible (retirado en 2025.1; se estudia en [M10](../coa/m10-object-storage-swift.md)).
 
 ### Planos de red
 
@@ -379,7 +384,7 @@ servicio de metadatos y `cloud-init`. El estado cambia a **ACTIVE** y ya puedes 
    vez que ejecutas un comando `openstack` tras cargarlo con `source`.
 2. Si un usuario lanza una instancia y recibe el error *No valid host was found*, ¿en qué paso del
    flujo de extremo a extremo ocurrió el fallo y qué dos comprobaciones ejecutarías primero?
-3. ¿Por qué en versiones modernas de Nova (incluida Caracal 2024.1) conviene consultar el
+3. ¿Por qué en versiones modernas de Nova (incluida Gazpacho 2026.1) conviene consultar el
    inventario de recursos en Placement (`osc-placement`) en lugar de depender de
    `openstack hypervisor stats show`?
 
@@ -398,12 +403,12 @@ servicio de metadatos y `cloud-init`. El estado cambia a **ACTIVE** y ya puedes 
 
 ### Herramientas de despliegue
 
-| Herramienta | Qué hace | Notas contrastadas (2026-12-22) |
+| Herramienta | Qué hace | Notas contrastadas (2026-12-26) |
 |---|---|---|
-| **Kolla-Ansible** | Despliega OpenStack en contenedores usando Ansible | ✅ **Elegida para el curso.** Rama `unmaintained/2024.1` (serie `18.x`). Consulta todos los requisitos en [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241) |
+| **Kolla-Ansible** | Despliega OpenStack en contenedores usando Ansible | ✅ **Elegida para el curso.** Rama `stable/2026.1` (serie `22.x`). Consulta todos los requisitos en [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261) |
 | **OpenStack-Ansible** | Despliega servicios con Ansible sobre contenedores LXC o hosts Linux | Documentada oficialmente; fuera del alcance del laboratorio |
 | **OpenStack-Helm** | Despliega OpenStack encima de un clúster Kubernetes | Documentada oficialmente; fuera del alcance del laboratorio |
-| **DevStack** | Conjunto de scripts para levantar una nube de desarrollo desde el código fuente | Documentado en [docs.openstack.org/devstack/2024.1/](https://docs.openstack.org/devstack/2024.1/); modifica sustancialmente el sistema, pensado para desarrollo y pruebas rápidas |
+| **DevStack** | Conjunto de scripts para levantar una nube de desarrollo desde el código fuente | Documentado en [docs.openstack.org/devstack/2026.1/](https://docs.openstack.org/devstack/2026.1/); modifica sustancialmente el sistema, pensado para desarrollo y pruebas rápidas (opción auxiliar si deseas practicar Swift aparte) |
 | **MicroStack (Sunbeam)** | Distribución ligera de Canonical construida sobre el proyecto *Sunbeam* para estaciones y *edge* | Contrastado en documentación de Ubuntu/OpenInfra (2026-12-22); descartada aquí porque el laboratorio busca control explícito multinodo con Kolla-Ansible |
 | **Kayobe** | Extiende Kolla-Ansible con Bifrost para aprovisionamiento físico completo | Fuera del alcance COA |
 | **Packstack / RDO** | Despliegue con paquetes RPM sobre derivados de Enterprise Linux | No utilizada en este repositorio |
@@ -441,7 +446,7 @@ abiertos.
 # Parte B · Administración práctica
 
 > 🟦 **Propuesto.** Ninguno de estos comandos se ha ejecutado todavía. Se lanzarán en la fase E3
-> tras desplegar OpenStack 2024.1 Caracal, archivando las salidas reales en `evidencias/m1/`.
+> tras desplegar OpenStack 2026.1 Gazpacho, archivando las salidas reales en `evidencias/2026.1/`.
 
 ## B.1 Explorar el catálogo y el estado de los servicios
 
@@ -461,7 +466,7 @@ openstack image list
 ## B.2 Identificar la versión desplegada
 
 > ⚠️ `openstack --version` informa únicamente de la versión del **cliente** (`python-openstackclient`,
-> serie `6.6.x` en Caracal), **no** de la versión de los servicios del servidor. Para comprobar la
+> `9.0.1` en Gazpacho 2026.1), **no** de la versión de los servicios del servidor. Para comprobar la
 > versión real desplegada en un entorno Kolla-Ansible, usa fuentes del propio despliegue:
 
 ```bash
@@ -485,16 +490,16 @@ openstack catalog list         # lista todos los servicios y URLs disponibles
 
 ## Laboratorio M1-01 · Cartografía de una nube OpenStack
 
-> 🟦 **Propuesto.** Se ejecuta en E3. Archiva la evidencia real en `evidencias/m1/`.
+> 🟦 **Propuesto.** Se ejecuta en E3. Archiva la evidencia real en `evidencias/2026.1/`.
 
 | Campo | Descripción |
 |---|---|
 | **Objetivo** | Identificar los servicios desplegados, sus endpoints y su estado real, y compararlos con el diagrama teórico de A.3 |
 | **Conocimientos necesarios** | Parte A de M1 y manejo básico de la CLI |
-| **Requisitos** | Nube OpenStack 2024.1 Caracal operativa y credenciales cargadas (`admin-openrc.sh` o `clouds.yaml`) |
+| **Requisitos** | Nube OpenStack 2026.1 Gazpacho operativa y credenciales cargadas (`clouds.yaml` o `admin-openrc.sh`) |
 | **Arquitectura** | Despliegue multinodo del laboratorio (Perfil B o Perfil C) |
 | **Procedimiento** | 1. Emitir un token. 2. Listar endpoints. 3. Consultar servicios de Nova, agentes de Neutron y servicios de Cinder. 4. Dibujar tu propio diagrama de ubicación por nodo y compararlo con A.3. |
-| **Resultado esperado** | Diagrama propio y tabla de servicios con salidas reales archivadas en `evidencias/m1/` |
+| **Resultado esperado** | Diagrama propio y tabla de servicios con salidas reales archivadas en `evidencias/2026.1/` |
 | **Comprobaciones** | Todos los servicios habilitados aparecen en `up`/`enabled` y el catálogo muestra los servicios núcleo |
 | **Problemas frecuentes** | Consulta la tabla D.4 |
 
@@ -515,8 +520,8 @@ openstack catalog list         # lista todos los servicios y URLs disponibles
    proveedor/externa (NIC2) en nuestro laboratorio.
 4. ¿Qué es **Placement**, cuándo se separó de Nova y por qué es imprescindible hoy?
 5. OpenStack publica dos versiones al año. ¿Por qué es importante registrar qué versión despliegas
-   en tu laboratorio y saber que la versión de referencia del COA (Caracal 2024.1) es una
-   inferencia?
+   en tu laboratorio (2026.1 Gazpacho) y saber que la versión de referencia del COA (Caracal
+   2024.1) es una inferencia?
 6. ¿Qué porcentaje del examen COA suman Compute y Networking, y cómo afecta eso a tu planificación
    de estudio?
 7. Explica con dos ejemplos concretos por qué «un proyecto de OpenStack no es un servicio
@@ -542,7 +547,7 @@ Cuando el laboratorio esté desplegado, resuelve sin apuntes:
 
 | Síntoma | Causa probable | Comprobación | Solución |
 |---|---|---|---|
-| `openstack: command not found` | Entorno virtual no activado o cliente no instalado | `which openstack` | Activar `~/venv-kolla` e instalar `python-openstackclient>=6.6.0,<6.7.0` |
+| `openstack: command not found` | Entorno virtual no activado o cliente no instalado | `which openstack` | Activar `~/venv-kolla` e instalar `python-openstackclient` con `-c https://releases.openstack.org/constraints/upper/2026.1` |
 | `Missing value auth-url` o `401 Unauthorized` | Credenciales sin cargar, RC erróneo o token caducado | `openstack token issue` | Revisar `OS_AUTH_URL`, usuario, proyecto y dominio; recargar `admin-openrc.sh` o `clouds.yaml` |
 | Un servicio aparece en estado `down` | Contenedor detenido o sin conexión con RabbitMQ | `openstack compute service list`; `sudo docker ps -a` | Revisar `/var/log/kolla/<servicio>/` y `docker logs`; corregir la causa y reiniciar |
 | `Endpoint not found` | Servicio no desplegado o no registrado en el catálogo | `openstack endpoint list` | Desplegar el servicio o registrar su endpoint en Keystone |
@@ -552,16 +557,17 @@ Cuando el laboratorio esté desplegado, resuelve sin apuntes:
 
 ## Referencias
 
-- [Requisitos y versiones](../00-requisitos-y-versiones.md) — tabla única «Versión ↔ requisitos» (Caracal 2024.1)
-- [OpenStack 2024.1 Caracal — releases.openstack.org](https://releases.openstack.org/caracal/) (consultada el 2026-12-22)
+- [Requisitos y versiones](../00-requisitos-y-versiones.md) — tabla única «Versión ↔ requisitos» (Gazpacho 2026.1)
+- [OpenStack 2026.1 Gazpacho — releases.openstack.org](https://releases.openstack.org/gazpacho/) (consultada el 2026-12-26)
 - [OpenStack Foundation / OpenInfra Foundation](https://www.openstack.org/foundation/) y [Gobernanza](https://governance.openstack.org/) (consultadas el 2026-12-22)
 - [OpenStack Project Navigator](https://www.openstack.org/software/project-navigator/openstack-components/) (consultada el 2026-12-22)
-- [Kolla-Ansible 2024.1 — support matrix](https://docs.openstack.org/kolla-ansible/2024.1/user/support-matrix.html) (consultada el 2026-12-22)
-- [DevStack 2024.1](https://docs.openstack.org/devstack/2024.1/) (consultada el 2026-12-22)
-- [Nova 2024.1](https://docs.openstack.org/nova/2024.1/) y [Placement 2024.1](https://docs.openstack.org/placement/2024.1/) (consultadas el 2026-12-22)
+- [Kolla-Ansible 2026.1 — support matrix](https://docs.openstack.org/kolla-ansible/2026.1/user/support-matrix.html) (consultada el 2026-12-26)
+- [DevStack 2026.1](https://docs.openstack.org/devstack/2026.1/) (consultada el 2026-12-26)
+- [Nova 2026.1](https://docs.openstack.org/nova/2026.1/) y [Placement 2026.1](https://docs.openstack.org/placement/2026.1/) (consultadas el 2026-12-26)
 - [COA exam requirements](https://www.openstack.org/coa/requirements/) y [Certified OpenStack Administrator](https://www.openstack.org/coa/) (consultadas el 2026-12-17 y el 2026-12-22)
 
-> Enlaza siempre la documentación de la versión del laboratorio (`/2024.1/`), **nunca** `/latest/`.
+> Enlaza siempre la documentación de la versión activa del laboratorio (`/2026.1/`), **nunca**
+> `/latest/`.
 
 ---
 

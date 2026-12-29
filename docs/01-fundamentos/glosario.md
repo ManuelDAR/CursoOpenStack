@@ -17,7 +17,7 @@
 - **Alcance (*Scope*):** ámbito sobre el cual se concede un rol en Keystone y se evalúa un token:
   proyecto, dominio o sistema. Ver
   [M0 · A.6](m0-fundamentos-cloud-y-virtualizacion.md#control-de-acceso-basado-en-roles-rbac) y
-  [Requisitos y versiones](../00-requisitos-y-versiones.md#38-keystone-y-políticas-rbac-en-20241-caracal).
+  [Requisitos y versiones](../00-requisitos-y-versiones.md#38-keystone-y-políticas-rbac-en-20261-gazpacho).
 - **Almacenamiento de bloques (*Block Storage*):** almacenamiento de volúmenes crudos de tamaño
   fijo que se adjuntan a una instancia y requieren formateo y montaje en el SO invitado; en
   OpenStack lo provee Cinder. Ver
@@ -36,7 +36,7 @@
 - **Ansible (*Ansible*):** herramienta de automatización declarativa e idempotente sin agentes,
   escrita en Python, sobre la que se construye Kolla-Ansible. Ver
   [M0 · A.6](m0-fundamentos-cloud-y-virtualizacion.md#contenedor-e-idempotencia) y
-  [Requisitos y versiones](../00-requisitos-y-versiones.md#33-kolla-ansible-ansible-y-entorno-virtual-venv).
+  [Requisitos y versiones](../00-requisitos-y-versiones.md#33-kolla-ansible-22x-nueva-cli-en-python-ansible-1213-y-venv).
 - **API REST (*Representational State Transfer API*):** interfaz de programación sobre HTTP/HTTPS
   que manipula recursos identificados por URL mediante verbos estándar (`GET`, `POST`, `PUT`,
   `DELETE`) y mensajes JSON. Ver [M0 · A.6](m0-fundamentos-cloud-y-virtualizacion.md#api-rest-http-y-json).
@@ -111,7 +111,7 @@
 - **Entorno virtual de Python (*Python Virtual Environment*, `venv`):** directorio aislado con su
   propio intérprete y paquetes Python donde se instalan `kolla-ansible`, `ansible-core` y
   `python-openstackclient` sin alterar el sistema. Ver
-  [Requisitos y versiones](../00-requisitos-y-versiones.md#33-kolla-ansible-ansible-y-entorno-virtual-venv).
+  [Requisitos y versiones](../00-requisitos-y-versiones.md#33-kolla-ansible-22x-nueva-cli-en-python-ansible-1213-y-venv).
 - **Escalabilidad (*Scalability*):** capacidad arquitectónica de un sistema para absorber mayor
   carga de forma sostenida añadiendo capacidad vertical u horizontalmente. Ver
   [M0 · A.1](m0-fundamentos-cloud-y-virtualizacion.md#elasticidad-frente-a-escalabilidad).
@@ -188,7 +188,7 @@
 - **Kolla-Ansible (*Kolla-Ansible*):** herramienta oficial de OpenStack que despliega cada servicio
   en contenedores Docker o Podman mediante recetas de Ansible. Ver
   [M1 · A.5](m1-vision-general-de-openstack.md#a5-modos-y-herramientas-de-despliegue) y
-  [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241).
+  [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261).
 - **KVM (*Kernel-based Virtual Machine*):** módulo del kernel Linux que convierte al kernel en un
   hipervisor tipo 1 y expone `/dev/kvm` aprovechando Intel VT-x o AMD-V. Ver
   [M0 · A.2](m0-fundamentos-cloud-y-virtualizacion.md#kvm-qemu-y-libvirt).
@@ -237,8 +237,8 @@
 ## O
 
 - **Open vSwitch (*Open vSwitch*, OVS):** conmutador virtual programable empleado por defecto por
-  Neutron (`neutron_plugin_agent: "openvswitch"`) en nuestro laboratorio Caracal 2024.1. Ver
-  [M0 · A.5](m0-fundamentos-cloud-y-virtualizacion.md#puente-linux-linux-bridge-y-open-vswitch-ovs).
+  Neutron (`neutron_plugin_agent: "openvswitch"`) en nuestro laboratorio OpenStack 2026.1 Gazpacho.
+  Ver [M0 · A.5](m0-fundamentos-cloud-y-virtualizacion.md#puente-linux-linux-bridge-y-open-vswitch-ovs).
 - **OpenInfra Foundation (*Open Infrastructure Foundation*):** organización sin ánimo de lucro
   sucesora de la OpenStack Foundation que respalda OpenStack y gestiona el examen COA. Ver
   [M1 · A.1](m1-vision-general-de-openstack.md#a1-qué-problema-resuelve-openstack-historia-y-gobernanza).
@@ -261,7 +261,8 @@
   para un equipo o departamento dentro de un dominio de Keystone. Ver
   [M0 · A.1](m0-fundamentos-cloud-y-virtualizacion.md#modelo-de-responsabilidad-compartida-y-multiinquilinato).
 - **Puente Linux (*Linux Bridge*):** conmutador Ethernet en software integrado en el kernel Linux
-  que une interfaces virtuales y físicas en capa 2. Ver
+  que une interfaces virtuales y físicas en capa 2 (el mecanismo ML2 `linuxbridge` de Neutron fue
+  retirado en OpenStack 2026.1; el laboratorio usa Open vSwitch). Ver
   [M0 · A.5](m0-fundamentos-cloud-y-virtualizacion.md#puente-linux-linux-bridge-y-open-vswitch-ovs).
 
 ## Q

@@ -54,12 +54,15 @@ Al terminar este módulo debes poder:
 Los laboratorios de Cinder emplean volúmenes de tamaño moderado dejando margen libre en el
 almacenamiento del nodo y evitando pruebas prolongadas de escritura intensiva.
 
-> **Prerrequisito de Kolla (backend LVM):** Kolla con `enable_cinder_backend_lvm: "yes"` espera un
-> **grupo de volúmenes `cinder-volumes` creado de antemano** en el nodo de almacenamiento (o en la
-> VM única en el Perfil A). En máquinas virtuales se añade un disco secundario dedicado; en nodos
-> físicos con un solo disco el particionado se planifica al instalar el SO. Toda operación de
-> particionado requiere **confirmación explícita y plan de reversión** (consulta
-> [Arquitectura del laboratorio](../02-laboratorio/arquitectura-del-lab.md) § 5).
+> **Prerrequisito de Kolla-Ansible 2026.1 (backend LVM):** Kolla con `enable_cinder: true` y
+> `enable_cinder_backend_lvm: true` espera un **grupo de volúmenes `cinder-volumes` creado de
+> antemano** en el nodo de almacenamiento (grupo `[cinder-volume-lvm]` → `storage` en multinodo, o
+> la VM única en el Perfil A) y requiere **`enable_cinder_backup: false`** en el despliegue inicial
+> sin Ceph (en 2026.1 `enable_cinder_backup` viene en `true` con `cinder_backup_driver: "ceph"`).
+> Para practicar las copias de seguridad y restauración del COA en M9 se configura un *backend*
+> `nfs` o `s3` compatible. Toda operación de particionado requiere **confirmación explícita y plan
+> de reversión** (consulta [Arquitectura del laboratorio](../02-laboratorio/arquitectura-del-lab.md)
+> § 5).
 >
 > **Ampliaciones recomendadas (evidencia complementaria):** incorporar al desarrollo de M9
 > **volúmenes de arranque**, **borrado diferido** y **migración de volúmenes entre *backends***;

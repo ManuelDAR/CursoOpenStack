@@ -11,14 +11,13 @@ scripts/
 ├── 03-preflight-kolla.sh             ← [READ-ONLY] preflight dbus y Docker (M2-2 Paso 7.5)
 ├── setup/
 │   ├── 01-verificar-hardware.sh      ← lectura de información, sin modificaciones
-│   ├── 02-verificar-kvm.sh           ← comprobación de capacidad de virtualización
+│   ├── 02-verificar-kvm.sh           ← [MODIFICA] requiere chmod +x y sudo: KVM + QEMU CirrOS + informe
 │   └── 03-preparar-nodo.sh           ← prerrequisitos (requiere autorización)
 ├── hyperv/
-│   ├── 01-verificar-host.ps1         ← [READ-ONLY] host Hyper-V
-│   ├── 01-verificar-host-corregido.ps1 ← [en revisión — propuesta: fusionar]
-│   ├── 01-creacion-de-conmutadores.ps1 ← [en revisión — propuesta: eliminar]
-│   ├── 02-crear-vms-lab.ps1          ← [DESTRUCTIVO-POTENCIAL] -WhatIf por defecto
-│   └── 03-inventario-vm.ps1          ← [en revisión — propuesta: conservar tras refactorizar]
+│   ├── 01-verificar-host.ps1         ← [READ-ONLY] interactivo: host Hyper-V + aprobar advertencias + informe
+│   ├── 01-creacion-de-conmutadores.ps1 ← [MODIFICA] interactivo: conservar/eliminar/recrear redes del lab + informe
+│   ├── 02-crear-vms-lab.ps1          ← [DESTRUCTIVO-POTENCIAL] interactivo: recursos AIO + modos cloud-init + informe
+│   └── 03-inventario-vm.ps1          ← [READ-ONLY] interactivo: selector de VM + inventario técnico + informe
 ├── openstack/
 │   ├── 01-cargar-rc.example.sh       ← plantilla de carga del archivo RC
 │   ├── 02-listar-servicios.sh        ← estado de todos los servicios
@@ -45,7 +44,7 @@ Todo script que escriba un informe en Markdown debe cumplir **todas** las reglas
 
 1. **Prefijo `local-` obligatorio por defecto:** ningún script escribe directamente un archivo
    versionable. El archivo se guarda con prefijo **`local-`** (excluido por `.gitignore`, p. ej.
-   `evidencias/m2/local-2026-12-24_10-15-00_<paso>_<nodo>.md`) para que el autor lo revise,
+   `evidencias/2026.1/local-2026-12-26_10-15-00_<paso>_<nodo>.md`) para que el autor lo revise,
    complete la interpretación y lo renombre manualmente antes de versionarlo.
 2. **Nunca sobrescribir informes existentes:** el nombre incluye fecha ISO y hora
    (`AAAA-MM-DD_HH-MM-SS`) y el script debe **fallar** si el archivo destino ya existe.
@@ -97,21 +96,24 @@ Todo script que escriba un informe en Markdown debe cumplir **todas** las reglas
 
 ---
 
-## Inventario y revisión de scripts existentes (Ronda 4)
+## Inventario y estado de scripts (OpenStack 2026.1)
 
-> **Nota:** no se ha eliminado ningún script automáticamente. Los scripts marcados como *fusionar*
-> o *eliminar* quedan a la espera de confirmación explícita del autor antes de aplicar cambios o
-> `git rm`.
+Todos los scripts activos muestran salida formateada en consola (`Format-List`/`Format-Table | Out-Host`
+en PowerShell o salida estándar en Bash) y generan automáticamente un informe Markdown en
+`evidencias/2026.1/` con prefijo `local-` (excluido por `.gitignore`), fecha/hora ISO, sin
+sobrescritura, con datos sensibles enmascarados y sección `## Interpretación` pendiente para el
+autor. Los cuatro scripts de `scripts/hyperv/` son **interactivos por defecto** (con opción
+`-NonInteractive` y simulación segura por defecto en los que modifican recursos).
 
-| Script | Dónde se ejecuta | Qué hace | Impacto | ¿Genera informe en `evidencias/`? | Guía o paso | Estado | Recomendación | Motivo |
-|---|---|---|---|---|---|---|---|---|
-| [`scripts/03-preflight-kolla.sh`](03-preflight-kolla.sh) | VM Linux (`lab-aio`) | Comprueba `dbus` y estado de Docker antes (`--phase pre`) y después (`--phase post`) de `bootstrap-servers` | `SOLO LECTURA` | Sí, con prefijo `local-`, fecha/hora ISO, sin sobrescritura y plantilla estándar | [M2-2 Paso 7.5](../docs/02-laboratorio/m2-2-aio-hyperv.md#paso-75--preflight-de-dbus-y-docker-antes-y-después-de-bootstrap-servers) | 🟦 Propuesto | **Conservar** | Cumple todas las convenciones (`set -euo pipefail`, sin rutas del autor, sin autointerpretación, `local-*`) |
-| [`scripts/hyperv/01-verificar-host.ps1`](hyperv/01-verificar-host.ps1) | Host Windows (PS admin) | Comprueba Windows, Hyper-V, versiones VM, VMs, switches, `Get-NetNat` y virtualización anidada en consola | `SOLO LECTURA` | No (solo consola) | [M2-1 §A.1](../docs/02-laboratorio/m2-1-host-hyperv.md#a1-comprobaciones-iniciales-de-solo-lectura) | 🟦 Propuesto | **Fusionar** | Solapa con `01-verificar-host-corregido.ps1`; conviene un único script limpio que mantenga salida segura `local-*` y corrija bugs |
-| [`scripts/hyperv/01-verificar-host-corregido.ps1`](hyperv/01-verificar-host-corregido.ps1) | Host Windows (PS admin) | Igual que `01-verificar-host.ps1`, añade servicios `vmms`/`vmcompute` y genera informe Markdown en `reports\hyperv\` | `SOLO LECTURA` *(escribe archivo)* | No (escribe en `reports\hyperv\` sin prefijo `local-`) | M2-1 §A.1 *(sin enlazar)* | 🟨 Ejecutado (con bugs) | **Fusionar** *(y luego eliminar duplicado)* | Duplica `01-verificar-host.ps1`; expone nombre de host y modelo de CPU; `$vmHost` sin inicializar (sección 7 vacía); `Add-ReportTable` rompe tablas Markdown (`MD056`); no usa plantilla ni `local-` |
-| [`scripts/hyperv/01-creacion-de-conmutadores.ps1`](hyperv/01-creacion-de-conmutadores.ps1) | Host Windows (PS admin) | Crea switches `lab-mgmt` y `lab-provider`, asigna IPs en `vEthernet` y crea `lab-nat` | `MODIFICA` | No | M2-1 §A.3 *(sin enlazar)* | 🟨 Ejecutado *(sin `-WhatIf`)* | **Eliminar** *(tras aprobación)* | Duplica las secciones 1–2 de `02-crear-vms-lab.ps1`; no tiene `-WhatIf` por defecto ni reversión; menciona hardware concreto (`AMD Ryzen 9 5950X`) en la cabecera y el nombre en cabecera no coincide con el archivo |
-| [`scripts/hyperv/02-crear-vms-lab.ps1`](hyperv/02-crear-vms-lab.ps1) | Host Windows (PS admin) | Crea switches, NAT, VM Gen 2 (anidación, memoria estática, MAC spoofing, sin *Time Sync*) y discos VHDX (`-SwiftDiskCount 3`) | `DESTRUCTIVO` (`-WhatIf` por defecto) | No | [M2-1 §A.5](../docs/02-laboratorio/m2-1-host-hyperv.md#a5-creación-y-configuración-de-la-vm-generación-2-anidación-y-red) | 🟦 Propuesto | **Conservar** | Cumple cabecera, `-WhatIf` por defecto, parámetros genéricos (`-SwiftDiskCount 3`, `-SwiftDiskSizeGB`), sin fabricante fijo ni rutas del autor |
-| [`scripts/hyperv/03-inventario-vm.ps1`](hyperv/03-inventario-vm.ps1) | Host Windows (PS admin) | Inventaria una VM Hyper-V (RAM, vCPU, anidación, VHDX, NIC/MAC spoofing, servicios de integración, checkpoints) y genera informe | `SOLO LECTURA` *(escribe archivo)* | Sí, pero en ruta fija del autor y sin prefijo `local-` | [M2-1 §A.5](../docs/02-laboratorio/m2-1-host-hyperv.md#a5-creación-y-configuración-de-la-vm-generación-2-anidación-y-red) *(enlazado tras revisión)* | 🟨 Ejecutado (requiere refactor) | **Conservar** *(previa refactorización)* | No duplica otros scripts y es útil para evidencias M2-1, pero requiere corregir: ruta personal `C:\Users\<usuario>\...`, prefijo `local-`, no sobrescribir, enmascarar host, bug de `Add-Table` (`MD056`), bug de `BootOrder` y plantilla estándar |
-| `scripts/setup/*`, `scripts/openstack/*`, `scripts/utils/*` | VM / nodos Linux | Utilidades de fases E2b, E2c y E3–E6 | — | — | E2b / E2c / E3 | ⏳ Pendientes | — | Se crearán al abordar esas fases |
+| Script | Dónde se ejecuta | Qué hace | Impacto | Informe en `evidencias/2026.1/` | Guía o paso | Estado |
+|---|---|---|---|---|---|---|
+| [`scripts/setup/02-verificar-kvm.sh`](setup/02-verificar-kvm.sh) | VM Linux (`lab-aio`, **`sudo` + `chmod +x`**) | Instala `cpu-checker`, `qemu-system-x86` y `curl`; comprueba CPU (`vmx`/`svm`, Intel o AMD), `/dev/kvm`, `lsmod`, `kvm-ok`, descarga CirrOS 0.6.2 con `MD5SUMS` y ejecuta prueba real `qemu-system-x86_64 -accel kvm -nic none` sin TCG | `MODIFICA` (instala paquetes APT; requiere `sudo`) | `local-<ts>_m2-1-01_kvm-anidado_<nodo>.md` | [Lab M2-1-01](../labs/m2-entorno/m2-1-01-verificacion-kvm-anidado/README.md#opción-a--ejecución-automatizada-scriptssetup02-verificar-kvmsh) | 🟩 Verificado ([2026-12-27](../evidencias/2026.1/2026-12-27_m2-1-01_kvm-anidado_lab-aio.md)) |
+| [`scripts/03-preflight-kolla.sh`](03-preflight-kolla.sh) | VM Linux (`lab-aio`) | Comprueba `dbus` y estado de Docker antes (`--phase pre`) y después (`--phase post`) de `bootstrap-servers` | `SOLO LECTURA` | `local-<ts>_m2-2-paso7-5_preflight-dbus-docker-<fase>_<nodo>.md` | [M2-2 Paso 7.5](../docs/02-laboratorio/m2-2-aio-hyperv.md#paso-75--preflight-de-dbus-y-docker-antes-y-después-de-bootstrap-servers) | 🟦 Propuesto |
+| [`scripts/hyperv/01-verificar-host.ps1`](hyperv/01-verificar-host.ps1) | Host Windows 10/11 (PS admin) | Verifica Windows, módulo/servicios Hyper-V, CPU/RAM/SLAT (Intel o AMD), versiones VM, configuración del host, VMs, switches, `Get-NetNat` y virtualización anidada; permite **aprobar advertencias no bloqueantes** interactivamente (separando pendientes y aprobadas) | `SOLO LECTURA` | `local-<ts>_m2-1_host-hyperv_host-windows.md` | [M2-1 §A.1](../docs/02-laboratorio/m2-1-host-hyperv.md#a1-comprobaciones-iniciales-de-solo-lectura) | 🟩 Verificado ([2026-12-27](../evidencias/2026.1/2026-12-27_m2-1_host-hyperv_host-windows.md)) |
+| [`scripts/hyperv/01-creacion-de-conmutadores.ps1`](hyperv/01-creacion-de-conmutadores.ps1) | Host Windows 10/11 (PS admin) | Revisa únicamente las redes del laboratorio (`lab-mgmt`, `lab-provider`, `lab-nat`): si ya existen, muestra solo sus detalles y pregunta si deseas **`[C]` conservarlas**, **`[E]` eliminarlas** (`ELIMINAR`) o **`[R]` recrearlas** (`RECREAR`); si no existen, permite simular (`[S]`) o crearlas (`[A]` + `CREAR`) | `MODIFICA / DESTRUCTIVO` (simulación/conservar por defecto) | `local-<ts>_m2-1_switches-nat_host-windows.md` | [M2-1 §A.3](../docs/02-laboratorio/m2-1-host-hyperv.md#a3-conmutadores-virtuales-y-red-nat-del-laboratorio) | 🟩 Verificado ([2026-12-27](../evidencias/2026.1/2026-12-27_m2-1_switches-nat_host-windows.md)) |
+| [`scripts/hyperv/02-crear-vms-lab.ps1`](hyperv/02-crear-vms-lab.ps1) | Host Windows 10/11 (PS admin) | Asistente interactivo de recursos (muestra RAM/vCPU del host, pide RAM estática, vCPU, Cinder y Swift opcional) con **3 modos de disco OS** (vacío ISO, copia/redimensionado de plantilla VHDX `cloud-init` + `seed.iso`, o diferido para adjuntar/exponer el disco `cloud-init` después); simula por defecto (`[S]`) y exige `CREAR` para aplicar | `DESTRUCTIVO` (simulación por defecto) | `local-<ts>_m2-1_creacion-vm-<vm>_host-windows.md` | [M2-1 §A.5](../docs/02-laboratorio/m2-1-host-hyperv.md#a5-creación-y-configuración-de-la-vm-generación-2-anidación-y-red) | 🟩 Verificado ([2026-12-27](../evidencias/2026.1/2026-12-27_m2-1_creacion-vm-lab-aio_host-windows.md)) |
+| [`scripts/hyperv/03-inventario-vm.ps1`](hyperv/03-inventario-vm.ps1) | Host Windows 10/11 (PS admin) | Selector interactivo numerado de VMs (si omites `-VMName`) e inventario completo (RAM, vCPU, anidación, VHDX, NIC/MAC spoofing, firmware, servicios de integración y checkpoints) con host, rutas personales y MAC enmascarados | `SOLO LECTURA` | `local-<ts>_m2-1_inventario-vm-<vm>_host-windows.md` | [M2-1 §A.5](../docs/02-laboratorio/m2-1-host-hyperv.md#a5-creación-y-configuración-de-la-vm-generación-2-anidación-y-red) | 🟦 Propuesto |
+| `scripts/setup/01-verificar-hardware.sh`, `03-preparar-nodo.sh`, `scripts/openstack/*`, `scripts/utils/*` | VM / nodos Linux | Utilidades de fases E2b, E2c y E3–E6 | — | — | E2b / E2c / E3 | ⏳ Pendientes |
 
 > Ningún script se marca 🟩 Verificado hasta que pase las comprobaciones de calidad y seguridad
-> y su salida real esté archivada y validada en `evidencias/`.
+> y su salida real esté archivada y validada en `evidencias/2026.1/`.

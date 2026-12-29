@@ -101,7 +101,7 @@ Leyenda de estado en el repositorio:
 
 | Tema del curso (parafraseado) | Tarea oficial del COA | Módulo del repo | Estado de cobertura |
 |---|---|---|---|
-| *(No destacado en el resumen consultado de OS220)* | Subir y gestionar archivos en contenedores Swift y administrar permisos | [M10](../coa/m10-object-storage-swift.md) | Planificado (incluido en el alcance ejecutable del laboratorio; ver M10 y E2a) |
+| *(No destacado en el resumen consultado de OS220)* | Subir y gestionar archivos en contenedores Swift y administrar permisos | [M10](../coa/m10-object-storage-swift.md) | Planificado (cobertura teórica 2026.1 + rutas prácticas opcionales; Swift fue retirado de Kolla-Ansible en 2025.1) |
 
 ### Servicios de Mirantis fuera de los dominios oficiales del COA
 

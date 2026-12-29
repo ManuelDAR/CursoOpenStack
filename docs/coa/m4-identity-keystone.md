@@ -48,7 +48,7 @@ Al terminar este módulo debes poder:
 | **Proyecto** | Contenedor de recursos y de cuotas; base de la segmentación multi-tenant |
 | **Rol** | Conjunto de permisos; su ámbito determina si aplica a un proyecto, a un dominio o al sistema |
 | **Roles por defecto** | `admin`, `member` y `reader`; `member` vs `admin` es pregunta explícita del temario, y `reader` (solo lectura) completa el modelo |
-| **RBAC con alcance (*scope*)** | Modelo moderno de autorización: asignaciones con alcance de proyecto, dominio o sistema; en 2024.1 Caracal, Nova aplica `enforce_new_defaults=True` por defecto y Keystone, Neutron, Cinder y Glance lo mantienen en `False` (activación voluntaria) |
+| **RBAC con alcance (*scope*)** | Modelo moderno de autorización: asignaciones con alcance de proyecto, dominio o sistema; en **2026.1 Gazpacho**, Keystone, Nova, Neutron y Glance aplican `enforce_new_defaults=True` y `enforce_scope=True` por defecto, mientras que Cinder todavía los sobrescribe a `False` (consulta [Requisitos y versiones](../00-requisitos-y-versiones.md#38-keystone-y-políticas-rbac-en-20261-gazpacho)) |
 | **policy.yaml** | Reglas de acceso a nivel de API; su modificación tiene efecto inmediato |
 | **Archivo RC / `clouds.yaml`** | Automatizan la autenticación; su mal uso es la causa más frecuente de error en la CLI |
 

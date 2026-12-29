@@ -11,18 +11,25 @@ Las evidencias son la base de la clasificación de los documentos del proyecto
 (🟦 Propuesto / 🟨 Ejecutado / 🟩 Verificado). Sin evidencia, un procedimiento no puede afirmarse
 verificado.
 
-## Convención de nombres
+## Convención de directorios y nombres
 
 ```text
 evidencias/
-├── m0/
-│   └── 2026-08-XX_lab-01_kvm-ok_nodo1.txt
-├── m1/
-├── m2/
-└── ...
+├── 2026.1/                                ← evidencias activas de OpenStack 2026.1 Gazpacho
+│   ├── README.md                          ← índice y lista de comprobación E2a (2026.1)
+│   └── 2026-MM-DD_<paso-o-lab>_<qué-comprueba>_<nodo>.md
+├── historico/
+│   └── caracal-2024.1/                    ← archivo histórico cerrado (solo consulta)
+│       └── README.md
+└── 2026-12-22_*.png                       ← capturas documentales de E0/E1
 ```
 
-Formato: `<fecha>_<laboratorio>_<qué-comprueba>_<nodo>.<extensión>`
+Formato de archivo: `<AAAA-MM-DD>_<paso-o-laboratorio>_<qué-comprueba>_<nodo>.<extensión>`
+
+> **Regla de separación histórico/activo:** todas las ejecuciones nuevas del curso sobre **OpenStack
+> 2026.1 Gazpacho** van en [`evidencias/2026.1/`](2026.1/README.md). No mezcles evidencias del
+> intento archivado de Caracal 2024.1 ([`evidencias/historico/caracal-2024.1/`](historico/caracal-2024.1/README.md))
+> con el despliegue activo.
 
 ## Plantilla de evidencia
 
@@ -34,13 +41,13 @@ Cada archivo de evidencia incluye una cabecera:
 | Campo | Valor |
 |---|---|
 | **Fecha** | AAAA-MM-DD |
-| **Nodo** | nodo1 / nodo2 / nodo3 |
-| **Módulo / Laboratorio** | M0 / Lab 01 |
-| **Usuario** | `<usuario>` (sin datos personales reales si el repo es público) |
+| **Nodo / Entorno** | `lab-aio` (Perfil A) · host de laboratorio (Intel/AMD) |
+| **Módulo / Laboratorio** | M2-2 / Paso 4 |
+| **Usuario / Privilegios** | estándar / `sudo` (sin datos personales reales) |
 | **Comando(s)** | `<comando ejecutado>` |
-| **Versión relevante** | `<versión del componente>` |
+| **Versión relevante** | Ubuntu 24.04 LTS · OpenStack 2026.1 Gazpacho |
 
-## Salida
+## Salida real (sin editar)
 
 ```text
 <salida REAL, sin editar>
@@ -56,18 +63,19 @@ Cada archivo de evidencia incluye una cabecera:
 | Regla | Motivo |
 |---|---|
 | ❌ Nunca incluir contraseñas, tokens ni claves privadas | El repositorio es público |
-| ❌ Nunca incluir datos personales reales (nombres, correos, IP públicas propias) | Privacidad |
+| ❌ Nunca incluir datos personales reales (nombres, correos, IP públicas, modelo exacto de equipo) | Privacidad y neutralidad de hardware |
 | ❌ No editar la salida para «que se vea mejor» | Integridad |
 | ✅ Si algo falló, documentar el fallo | Las incidencias son información valiosa |
-| ✅ Anotar la fecha y el nodo | Trazabilidad y reproducibilidad |
+| ✅ Anotar la fecha ISO y el nodo | Trazabilidad y reproducibilidad |
 
 ## Estado
 
-| Evidencia | Estado |
+| Conjunto de evidencias | Estado |
 |---|---|
 | Capturas documentales de E0/E1 (`evidencias/2026-12-22_*.png`) | 📘 Referencia documental (sin ejecución de OpenStack) |
-| Evidencias en curso de E2a ([`evidencias/m2/README.md`](m2/README.md)) | 🟨 Parcialmente ejecutado (M2-1 y M2-2 Pasos 1–7 archivados; faltan prueba QEMU KVM, retroactivas, Paso 7.5 y Pasos 8–10) |
-| Ejecuciones reales de laboratorio (M3–M12) | ⏳ Pendientes |
+| Evidencias activas 2026.1 ([`evidencias/2026.1/README.md`](2026.1/README.md)) | 🟦 Propuesto (en preparación para OpenStack 2026.1 Gazpacho; sin ejecuciones todavía) |
+| Evidencias históricas de Caracal 2024.1 ([`evidencias/historico/caracal-2024.1/README.md`](historico/caracal-2024.1/README.md)) | 📚 Archivo histórico cerrado (ver [CARACAL-2024.1-ESTADO.md](../docs/historico/CARACAL-2024.1-ESTADO.md)) |
+| Ejecuciones reales de módulos COA (M3–M12) | ⏳ Pendientes |
 
 > Ningún procedimiento se marca 🟩 Verificado hasta completar todos sus criterios de aceptación con
 > evidencias reales archivadas y revisadas.

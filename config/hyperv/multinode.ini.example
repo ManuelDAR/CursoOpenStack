@@ -1,12 +1,13 @@
 # ─────────────────────────────────────────────────────────────
 # Plantilla de inventario multinode — etapa Hyper-V (Perfil B)
-# Módulo: M2-3 · Multinodo sobre Hyper-V (OpenStack 2024.1 Caracal)
+# Módulo: M2-3 · Multinodo sobre Hyper-V (OpenStack 2026.1 Gazpacho)
 # Impacto: [PLANTILLA] — no contiene credenciales ni direcciones IP reales
-# Estado: 🟦 PROPUESTO — valores de ejemplo a ajustar en E2b
-# Uso: copiar a config/inventory/multinode.ini y sustituir los marcadores
+# Estado: 🟦 PROPUESTO — valores de ejemplo a ajustar en E2b sobre la plantilla 2026.1
+# Uso: partir de ~/venv-kolla/share/kolla-ansible/ansible/inventory/multinode y ajustar estas
+#      secciones iniciales en config/inventory/multinode.ini
 # ─────────────────────────────────────────────────────────────
 
-# Grupos de Kolla-Ansible (contrastados en la guía multinode 2024.1)
+# Grupos de Kolla-Ansible (contrastados en la guía multinode 2026.1)
 [control]
 controller01 ansible_host=172.16.10.11 ansible_user=<usuario> ansible_become=true
 
@@ -22,7 +23,9 @@ storage01 ansible_host=172.16.10.13 ansible_user=<usuario> ansible_become=true
 
 [monitoring]
 
-# Notas:
+# Notas (2026.1):
+# - Conserva el resto de grupos hijos de la plantilla oficial multinode de Kolla-Ansible 2026.1
+#   (incluidos [kolla_toolbox:children], [cinder-volume-lvm:children] -> storage y [tgtd:children] -> storage)
 # - NIC1 → lab-mgmt (172.16.10.0/24), NIC2 → lab-provider (172.16.30.0/24, sin NAT y sin IP en la VM)
 # - Las direcciones IP son ejemplos de diseño; registra la asignación real en E2b
 # - El cuarto nodo opcional actúa como segundo nodo de cómputo, no como alta disponibilidad del controlador

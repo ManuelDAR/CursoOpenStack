@@ -2,9 +2,10 @@
 
 > 🟦 **Estado: propuesto.** Cruza las **tareas oficiales** del examen (fuente:
 > [openstack.org/coa/requirements](https://www.openstack.org/coa/requirements/), consultada el
-> 2026-12-22) con los módulos, laboratorios y evidencias del repositorio. Los huecos se marcan con
-> ⏳ o ❌ y se actualizan conforme avanza el proyecto. Para contrastar temas adicionales de
-> formación externa, consulta [Mirantis frente al examen COA](referencias/mirantis-vs-coa.md).
+> 2026-12-22) con los módulos, laboratorios y evidencias del repositorio sobre **OpenStack 2026.1
+> Gazpacho**. Los huecos se marcan con ⏳ o ❌ y se actualizan conforme avanza el proyecto. Para
+> contrastar temas adicionales de formación externa, consulta
+> [Mirantis frente al examen COA](referencias/mirantis-vs-coa.md).
 
 ---
 
@@ -15,7 +16,8 @@
 - **Módulo:** documento del repositorio que la cubre.
 - **Laboratorio:** práctica asignada (⏳ indica que el laboratorio todavía no se ha redactado o
   ejecutado).
-- **Evidencia:** archivo en `evidencias/` que demuestra la ejecución; ❌ indica que aún no existe.
+- **Evidencia:** archivo en `evidencias/2026.1/` que demuestra la ejecución; ❌ indica que aún no
+  existe.
 
 ## Gestión de identidad — Keystone (15 %)
 
@@ -43,10 +45,15 @@
 
 ## Almacenamiento de objetos — Swift (5 %)
 
+> **Nota de alcance en 2026.1:** Kolla-Ansible retiró el soporte de despliegue de Swift en la serie
+> `2025.1`. El dominio se cubre teóricamente contra la documentación oficial de Swift 2026.1 y
+> documenta rutas prácticas opcionales independientes de Kolla-Ansible (VM auxiliar SAIO / DevStack
+> `2026.1` o Ceph RGW externo) en [M10](coa/m10-object-storage-swift.md).
+
 | Tarea oficial | Módulo | Laboratorio | Evidencia |
 |---|---|---|---|
-| Usar el cliente de línea de comandos para subir y gestionar archivos en contenedores de Swift | [M10](coa/m10-object-storage-swift.md) | ⏳ `labs/m10-swift/` | ❌ |
-| Gestionar permisos sobre un contenedor en almacenamiento de objetos | M10 | ⏳ | ❌ |
+| Usar el cliente de línea de comandos para subir y gestionar archivos en contenedores de Swift | [M10](coa/m10-object-storage-swift.md) | ⏳ `labs/m10-swift/` *(opcional fuera de Kolla-Ansible)* | ❌ |
+| Gestionar permisos sobre un contenedor en almacenamiento de objetos | M10 | ⏳ *(opcional fuera de Kolla-Ansible)* | ❌ |
 
 ## Almacenamiento de bloques — Cinder (10 %)
 
@@ -108,21 +115,27 @@ forma explícita:
 
 ## Huecos detectados
 
-1. **Ningún laboratorio de dominio COA (M3–M11) se ha ejecutado todavía** (todos en ⏳ / ❌): la
-   fase **E2a** (entorno base Hyper-V + VM `lab-aio`) está en ejecución parcial con evidencias
-   iniciales archivadas en [`evidencias/m2/README.md`](../evidencias/m2/README.md).
-2. **Diagnóstico por servicio:** falta crear laboratorios prácticos específicos de resolución de
+1. **Ningún laboratorio de dominio COA (M3–M11) ni despliegue 2026.1 se ha ejecutado todavía**
+   (todos en ⏳ / ❌): la fase **E2a** está en preparación para **OpenStack 2026.1 Gazpacho**
+   (instalación nueva) con su índice en [`evidencias/2026.1/README.md`](../evidencias/2026.1/README.md).
+2. **Swift (5 % del COA) fuera de Kolla-Ansible 2026.1:** al haberse retirado el despliegue de
+   Swift en Kolla-Ansible `2025.1`, las prácticas de M10 requieren una ruta auxiliar opcional
+   (SAIO / DevStack `2026.1` o Ceph RGW externo) si se desea ejecución real además de la cobertura
+   teórica.
+3. **Diagnóstico por servicio:** falta crear laboratorios prácticos específicos de resolución de
    fallos en M5–M11.
-3. **Despliegue (E2/E3):** no es una tarea evaluada por el COA, pero es requisito previo de todas
-   las prácticas; queda cubierto por M2-1 a M2-5 (E2a en curso en Pasos 1–7, pendiente de
-   `bootstrap-servers` y `deploy`).
-4. **Consolas de instancia (VNC/noVNC/SPICE):** comprobar en la versión 2024.1 desplegada que las
-   consolas funcionan correctamente.
-5. **Temas complementarios detectados al revisar Mirantis OS220/OS250:** varios temas prácticos
+4. **Despliegue (E2/E3):** no es una tarea evaluada por el COA, pero es requisito previo de todas
+   las prácticas; queda cubierto por M2-1 a M2-5 sobre 2026.1 Gazpacho.
+5. **Consolas de instancia (VNC/noVNC/SPICE):** comprobar en la versión **2026.1** desplegada que
+   las consolas funcionan correctamente.
+6. **Copias de seguridad de Cinder en M9:** en el despliegue inicial LVM se desactiva
+   `enable_cinder_backup: false` (por defecto apunta a Ceph); para cubrir la tarea COA de *backup*
+   y restauración en M9 deberá configurarse un *backend* NFS o S3 compatible.
+7. **Temas complementarios detectados al revisar Mirantis OS220/OS250:** varios temas prácticos
    dentro de los dominios COA (MFA/TOTP, roles implícitos, grupos de servidores, migración en vivo,
    calidad de servicio en red, proxy de metadatos, borrado diferido y migración de volúmenes, caché
    y compresión de imágenes) aún no están desarrollados en los planes de M4–M11; ver el detalle
    completo en [Mirantis frente al examen COA](referencias/mirantis-vs-coa.md).
 
 > Actualiza esta matriz cada vez que completes un laboratorio y generes su evidencia; sustituye ❌
-> por el enlace al archivo correspondiente en `evidencias/`.
+> por el enlace al archivo correspondiente en `evidencias/2026.1/`.

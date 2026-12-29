@@ -59,8 +59,9 @@ porta la red provider/external de Neutron (**flat**, switch aislado). Los labora
 módulo se ejecutan sobre esa base.
 
 > **Mecanismo decidido: ML2/OVS (`openvswitch`).** El laboratorio fija explícitamente
-> `neutron_plugin_agent: "openvswitch"` en `globals.yml` (valor por defecto en Kolla-Ansible 2024.1;
-> ver [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241)).
+> `neutron_plugin_agent: "openvswitch"` en `globals.yml` (valor por defecto en Kolla-Ansible 2026.1;
+> la alternativa moderna es `ovn`, y el antiguo mecanismo `linuxbridge` fue retirado en 2026.1; ver
+> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261)).
 > Con OVS clásico (DVR desactivado) los agentes L3, DHCP y metadatos corren en el grupo `network`
 > (el controlador) y aparecen en `openstack network agent list`.
 >

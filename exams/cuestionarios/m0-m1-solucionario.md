@@ -139,11 +139,14 @@
 2. **Gobernanza abierta:** el Comité Técnico (TC) y los PTL electos dentro de la OpenInfra
    Foundation (entidad sin ánimo de lucro) garantizan una gobernanza neutral orientada a la
    comunidad, evitando que un único fabricante secuestre el proyecto o imponga dependencias cerradas.
-3. **Elección de Caracal y seguridad:** elegimos **2024.1 Caracal** porque la evidencia indirecta
-   disponible (imagen en `openstack.org/coa` y cursos Mirantis OS220/OS250) apunta a Caracal como
-   versión inferida del examen COA. Como está en estado *Unmaintained* (sin parches de seguridad),
-   es irrenunciable desplegarla **solo en un laboratorio aislado**, nunca expuesta a Internet, con
-   contraseñas únicas y sin datos reales.
+3. **Elección de 2026.1 Gazpacho e higiene de seguridad:** Caracal 2024.1 pasó a estado
+   *Unmaintained* y dejó de ofrecer imágenes públicas preconstruidas descargables (archivado en
+   `CARACAL-2024.1-ESTADO.md`), lo que impedía desplegar el laboratorio sin construir imágenes a
+   mano. Por ello el curso se despliega mediante **instalación nueva** sobre **OpenStack 2026.1
+   Gazpacho** (lanzamiento SLURP en estado *Maintained* hasta 2027-10-27). Aun siendo una versión
+   mantenida, las imágenes de `quay.io/openstack.kolla` son de evaluación y sigue siendo
+   irrenunciable desplegar en un **laboratorio aislado**, sin exponer Horizon ni las API a
+   Internet, con contraseñas exclusivas y sin datos reales.
 4. **Equivalencias de servicios núcleo:** máquinas virtuales → **Nova**; discos persistentes →
    **Cinder**; red virtual privada y cortafuegos → **Neutron**; identidad y control de accesos →
    **Keystone** (y **Glance** para el catálogo de imágenes base).
@@ -174,8 +177,8 @@
    nodos.
 10. **Placement frente a `hypervisor stats show`:** en Nova la ruta heredada
     `GET /os-hypervisors/statistics` fue eliminada a partir de la microversión **2.88** porque sus
-    datos eran redundantes o inexactos tras la extracción de Placement. En Caracal 2024.1 la fuente
-    autoritativa de inventario y uso de recursos es la API de **Placement** (`osc-placement`).
+    datos eran redundantes o inexactos tras la extracción de Placement. En Gazpacho 2026.1 la
+    fuente autoritativa de inventario y uso de recursos es la API de **Placement** (`osc-placement`).
 11. **Todo en uno frente a multinodo:** el todo en uno (Perfil A) permite validar rápido el entorno
     y practicar la CLI con menos recursos, pero oculta el tráfico VXLAN entre hosts, el reparto de
     agentes de red y los fallos aislados de `nova-compute` o `cinder-volume`, competencias reales
@@ -183,7 +186,7 @@
 12. **DevStack frente a Kolla-Ansible:** **DevStack** despliega desde el código de desarrollo
     modificando directamente el sistema anfitrión (ideal para desarrolladores y pruebas efímeras).
     **Kolla-Ansible** despliega en contenedores reproducibles, permite fijar la versión exacta
-    (`2024.1` en rama `unmaintained/2024.1`), soporta topología multinodo y refleja prácticas de
+    (`2026.1` en rama `stable/2026.1`), soporta topología multinodo y refleja prácticas de
     producción.
 
 ### Respuestas a las preguntas integradoras (M1 D.1)
@@ -207,9 +210,9 @@
     instancias.
 17. **Ciclo semestral y trazabilidad de versión:** al publicarse dos versiones al año, comandos,
     políticas RBAC por defecto y rutas de API cambian entre ciclos. Registrar la versión desplegada
-    en el laboratorio (2024.1 Caracal) y recordar que la referencia del COA es una **inferencia**
-    (consulta a OpenInfra sin respuesta) permite explicar cualquier diferencia documental o de CLI
-    con rigor técnico.
+    en el laboratorio (2026.1 Gazpacho) y recordar que la referencia del COA (Caracal 2024.1) es
+    una **inferencia** (consulta a OpenInfra sin respuesta) permite explicar cualquier diferencia
+    documental, de RBAC o de CLI con rigor técnico.
 18. **Peso de Compute + Networking:** suman el **65 %** del examen (Nova 35 % + Neutron 30 %). La
     planificación del estudio y el mayor volumen de laboratorios progresivos y escenarios abiertos
     deben concentrarse en M5–M8.

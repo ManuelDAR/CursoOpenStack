@@ -25,10 +25,10 @@
 
 | Elemento | Estado |
 |---|---|
-| Estructura del inventario `multinode` (`control`, `network`, `compute`, `storage`, `monitoring`) | Se reutiliza; solo cambian los nombres de host y las direcciones IP |
+| Estructura del inventario `multinode` (`control`, `network`, `compute`, `storage`, `monitoring`, más `cinder-volume-lvm` en 2026.1) | Se reutiliza; solo cambian los nombres de host y las direcciones IP |
 | Estructura de `globals.yml` | Se reutiliza actualizando `network_interface`, `neutron_external_interface` y `kolla_internal_vip_address` |
 | Generación de contraseñas (`kolla-genpwd`) y permisos `600` | Se reutiliza generando un archivo `passwords.yml` **completamente nuevo** |
-| Ciclo `bootstrap-servers` → `prechecks` → `pull` → `deploy` → `post-deploy` | Se reutiliza íntegro sobre la misma rama `unmaintained/2024.1` |
+| Ciclo `bootstrap-servers` → `prechecks --use-test-images` → `pull` → `deploy` → `post-deploy` | Se reutiliza íntegro sobre la misma rama `stable/2026.1` (con `ANSIBLE_BECOME_ASK_PASS=true`) |
 | Comprobación de KVM (`kvm-ok`, `/dev/kvm`, `lsmod`) | Se reutiliza; el módulo esperado (`kvm_intel` o `kvm_amd`) depende del procesador del nodo |
 
 ## Configuraciones que NO debes copiar entre etapas

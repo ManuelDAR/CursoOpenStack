@@ -3,10 +3,10 @@
 > 🟦 **Estado: propuesto.** Despliegue multinodo en **tres máquinas virtuales** (controlador,
 > cómputo y almacenamiento, más una cuarta VM de cómputo opcional) que reproduce los roles de los
 > nodos físicos con el **mismo formato de inventario `multinode`** que se usará en E3c. Fase
-> **E2b/E3b**, sobre **OpenStack 2024.1 Caracal** (`unmaintained/2024.1`). Todos los comandos son
-> propuestos y cada resultado real debe guardarse en `evidencias/m2/`. Consulta los requisitos del
-> Perfil B y la tabla de versiones en
-> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241).
+> **E2b/E3b**, sobre **OpenStack 2026.1 Gazpacho** (`stable/2026.1`). Todos los comandos son
+> propuestos y cada resultado real debe guardarse en `evidencias/2026.1/`. Consulta los requisitos
+> del Perfil B y la tabla de versiones en
+> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261).
 
 > **Reglas de este módulo:** cada comando indica dónde se ejecuta, el usuario y los privilegios. Las
 > operaciones destructivas exigen confirmación explícita y plan de reversión.
@@ -20,16 +20,17 @@
       │ VM controller01       │   │ VM compute01          │   │ VM storage01          │
       │ 172.16.10.11          │   │ 172.16.10.12          │   │ 172.16.10.13          │
       │ Keystone, Nova API/   │   │ nova-compute          │   │ cinder-volume         │
-      │ cond./sched., Neutron │   │ (contenedor           │   │ (backend LVM)         │
-      │ (grupo network: L3,   │   │  nova_libvirt)        │   │ VG cinder-volumes     │
-      │  DHCP, metadata),     │   │ OVS agent L2          │   │ (disco adicional)     │
-      │ Glance, Cinder API,   │   │                       │   │                       │
-      │ Horizon, MariaDB,     │   │                       │   │ Swift (XFS/rings)     │
-      │ RabbitMQ, Placement   │   │                       │   │ 3 discos (3 réplicas) │
-      └──────────┬────────────┘   └──────────┬────────────┘   └──────────┬────────────┘
-                 │ NIC1 → lab-mgmt           │ NIC1 → lab-mgmt           │ NIC1 → lab-mgmt
-                 │ NIC2 → lab-provider       │ NIC2 → lab-provider       │ NIC2 → lab-provider
-                 └───────────────────────────┴───────────────────────────┘
+      │ cond./sched., Neutron │   │ (contenedor           │   │ (grupo cinder-volume- │
+      │ (grupo network: L3,   │   │  nova_libvirt +       │   │  lvm, backend LVM)    │
+      │  DHCP, metadata),     │   │  virtlogd)            │   │ VG cinder-volumes     │
+      │ Glance, Cinder API,   │   │ OVS agent L2          │   │ (disco adicional)     │
+      │ Horizon, MariaDB,     │   │ iscsid                │   │ tgtd / iscsid         │
+      │ ProxySQL, HAProxy,    │   │                       │   │                       │
+      │ RabbitMQ, Placement   │   │                       │   │ (Swift fuera de Kolla │
+      └──────────┬────────────┘   └──────────┬────────────┘   │  en 2026.1; ver M10)  │
+                 │ NIC1 → lab-mgmt           │ NIC1 → lab-mgmt└──────────┬────────────┘
+                 │ NIC2 → lab-provider       │ NIC2 → lab-provider       │ NIC1 → lab-mgmt
+                 └───────────────────────────┴───────────────────────────┘ NIC2 → lab-provider
 
       ┌──────────────────────────────┐
       │ VM compute02 (opcional)      │  segundo nodo de cómputo: agregados, zonas de
@@ -38,17 +39,23 @@
 ```
 
 - Las plantillas de inventario y variables viven en `config/hyperv/multinode.ini.example` y
-  `config/hyperv/globals.yml.example` (marcadores de sustitución, **sin contraseñas**; fijan
-  `docker_registry` y `docker_namespace` al registro confirmado en la evidencia del Paso 6 de
-  [M2-2](m2-2-aio-hyperv.md#paso-6--comprobación-de-registros-y-configuración-de-etckollaglobalsyml)).
+  `config/hyperv/globals.yml.example` (marcadores de sustitución, **sin contraseñas**; utilizan
+  `quay.io/openstack.kolla`, etiqueta `2026.1-ubuntu-noble`, `enable_cinder_backend_lvm: true` y
+  `enable_cinder_backup: false`; ver Paso 6 de
+  [M2-2](m2-2-aio-hyperv.md#paso-6--comprobación-de-imágenes-en-quayio-y-configuración-de-etckollaglobalsyml)).
+- **Novedad de inventario Cinder en 2026.1:** en la plantilla oficial `multinode` de Kolla-Ansible
+  2026.1, `[cinder-volume]` por defecto hereda de `cinder` (`control`), pero cuando
+  `enable_cinder_backend_lvm: true` (sin múltiples *backends*) Kolla coloca `cinder-volume` en el
+  grupo **`[cinder-volume-lvm]`**, que hereda de **`storage`** (`storage01`), junto con `[tgtd]`.
+  Parte siempre de la plantilla `multinode` incluida en `~/venv-kolla/share/kolla-ansible/ansible/inventory/multinode`.
 - La cuarta VM opcional actúa como **segundo nodo de cómputo**, no como alta disponibilidad del
   controlador (Galera y RabbitMQ requieren quórum de tres controladores).
 
 ### Higiene obligatoria al clonar VMs para E2b
 
-Si creas `controller01`, `compute01`, `storage01` (y `compute02`) clonando una VM base o una
-imagen cloud ya arrancada, **limpia los identificadores únicos antes de incorporar los clones a
-`lab-mgmt`** para evitar colisiones de DHCP/red, claves SSH duplicadas o conflictos de `dbus` y
+Si creas `controller01`, `compute01`, `storage01` (y `compute02`) clonando una VM base Ubuntu 24.04
+o una imagen cloud ya arrancada, **limpia los identificadores únicos antes de incorporar los clones
+a `lab-mgmt`** para evitar colisiones de DHCP/red, claves SSH duplicadas o conflictos de `dbus` y
 `cloud-init` (**⛔ PIDE CONFIRMACIÓN AL AUTOR** antes de ejecutar comandos destructivos en el clon):
 
 | Elemento | Qué limpiar en cada VM clonada | Motivo |
@@ -61,10 +68,11 @@ imagen cloud ya arrancada, **limpia los identificadores únicos antes de incorpo
 ## A.2 Inventario `multinode`
 
 > Se ejecuta en: **VM `controller01`** (o un nodo dedicado de despliegue con el `venv` de
-> Kolla-Ansible 2024.1) · usuario con `sudo`.
+> Kolla-Ansible 2026.1) · usuario con `sudo` · elevación interactiva con
+> `ANSIBLE_BECOME_ASK_PASS=true` y `prechecks --use-test-images`.
 
 ```ini
-# config/hyperv/multinode.ini.example (copiar a config/inventory/multinode.ini con valores reales)
+# config/hyperv/multinode.ini.example (modificar solo las cabeceras sobre la plantilla 2026.1)
 [control]
 controller01 ansible_host=172.16.10.11 ansible_user=<usuario> ansible_become=true
 
@@ -82,15 +90,16 @@ storage01 ansible_host=172.16.10.13 ansible_user=<usuario> ansible_become=true
 ```
 
 > 🟦 **Propuesto.** Los grupos de inventario (`control`, `network`, `compute`, `storage`,
-> `monitoring`) provienen de la
-> [guía multinodo de Kolla-Ansible 2024.1](https://docs.openstack.org/kolla-ansible/2024.1/user/multinode.html)
-> (consultada el 2026-12-22).
+> `monitoring`, además de los grupos hijos de 2026.1 como `kolla_toolbox` y `cinder-volume-lvm`)
+> provienen de la
+> [guía multinodo de Kolla-Ansible 2026.1](https://docs.openstack.org/kolla-ansible/2026.1/user/multinode.html)
+> (consultada el 2026-12-26).
 
 ## A.3 Qué se aprende en multinodo que no se ve en todo en uno
 
 | Escenario | Qué demuestra |
 |---|---|
-| Separación de planos por nodo | `network` corre en el controlador, `compute` en los nodos de cómputo y `storage` en el nodo de almacenamiento |
+| Separación de planos por nodo | `network` corre en el controlador, `compute` en los nodos de cómputo y `storage` (`cinder-volume-lvm` + `tgtd`) en el nodo de almacenamiento |
 | Caída de `nova-compute` | Instancias en estado incierto, impacto en Placement y flujo de evacuación si existe `compute02` |
 | Interrupción de conectividad entre nodos | Fallo de túneles VXLAN o de salida externa; diagnóstico mediante `openstack network agent list` |
 | Caída de `cinder-volume` | Volúmenes que quedan en `error` y recuperación del servicio sobre LVM |
@@ -103,8 +112,9 @@ storage01 ansible_host=172.16.10.13 ansible_user=<usuario> ansible_become=true
    qué capa de tráfico falla (tráfico entre instancias frente a IP flotantes).
 3. Detén `cinder-volume` en `storage01`, intenta crear un volumen, analiza los registros en
    `/var/log/kolla/cinder/` y recupera el servicio.
-4. Repite `kolla-ansible prechecks` configurando intencionadamente una VIP ya ocupada, interpreta el
-   mensaje de error y corrige la configuración.
+4. Repite `ANSIBLE_BECOME_ASK_PASS=true kolla-ansible prechecks -i <inventario> --use-test-images`
+   configurando intencionadamente una VIP ya ocupada, interpreta el mensaje de error y corrige la
+   configuración.
 
 > Los ejercicios **no incluyen la solución**: debes diagnosticar usando `openstack …`,
 > `docker logs …`, `/var/log/kolla/` y `openstack --debug`.
@@ -113,7 +123,7 @@ storage01 ansible_host=172.16.10.13 ansible_user=<usuario> ansible_become=true
 
 - Despliegue **repetible desde cero al menos dos veces** (`deploy` → `destroy` → `deploy` sin pasos
   manuales ocultos).
-- Evidencias completas archivadas en `evidencias/m2/` (incluida la verificación de KVM anidado
+- Evidencias completas archivadas en `evidencias/2026.1/` (incluida la verificación de KVM anidado
   M2-1-01).
 - [Matriz de cobertura del examen](../00-cobertura-examen.md) actualizada.
 
@@ -121,8 +131,8 @@ storage01 ansible_host=172.16.10.13 ansible_user=<usuario> ansible_become=true
 
 ## Referencias
 
-- [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241)
-- [Kolla-Ansible 2024.1 — multinode guide](https://docs.openstack.org/kolla-ansible/2024.1/user/multinode.html)
+- [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261)
+- [Kolla-Ansible 2026.1 — multinode guide](https://docs.openstack.org/kolla-ansible/2026.1/user/multinode.html)
 
 ---
 

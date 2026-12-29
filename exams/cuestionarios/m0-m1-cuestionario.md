@@ -101,8 +101,9 @@
    aportaron cada uno?
 2. ¿Por qué existe un Comité Técnico (TC) y líderes de proyecto (PTL) dentro de la OpenInfra
    Foundation en lugar de que una sola empresa controle OpenStack?
-3. Si 2024.1 Caracal figura en estado *Unmaintained*, ¿por qué la elegimos para el laboratorio de
-   estudio y qué condición de seguridad es irrenunciable al desplegarla?
+3. ¿Por qué el laboratorio del curso utiliza **OpenStack 2026.1 Gazpacho** (SLURP, *Maintained*)
+   mediante instalación nueva en lugar de 2024.1 Caracal, y qué reglas de higiene de seguridad
+   siguen siendo irrenunciables al desplegarlo?
 
 ### Comprueba lo aprendido — Sección M1-A.2 (Catálogo y equivalencias)
 
@@ -127,7 +128,7 @@
    vez que ejecutas un comando `openstack` tras cargarlo con `source`.
 9. Si un usuario lanza una instancia y recibe el error *No valid host was found*, ¿en qué paso del
    flujo de extremo a extremo ocurrió el fallo y qué dos comprobaciones ejecutarías primero?
-10. ¿Por qué en versiones modernas de Nova (incluida Caracal 2024.1) conviene consultar el
+10. ¿Por qué en versiones modernas de Nova (incluida Gazpacho 2026.1) conviene consultar el
     inventario de recursos en Placement (`osc-placement`) en lugar de depender de
     `openstack hypervisor stats show`?
 
@@ -148,8 +149,8 @@
     proveedor/externa (NIC2) en nuestro laboratorio.
 16. ¿Qué es **Placement**, cuándo se separó de Nova y por qué es imprescindible hoy?
 17. OpenStack publica dos versiones al año. ¿Por qué es importante registrar qué versión despliegas
-    en tu laboratorio y saber que la versión de referencia del COA (Caracal 2024.1) es una
-    inferencia?
+    en tu laboratorio (2026.1 Gazpacho) y saber que la versión de referencia del COA (Caracal
+    2024.1) es una inferencia?
 18. ¿Qué porcentaje del examen COA suman Compute y Networking, y cómo afecta eso a tu planificación
     de estudio?
 19. Explica con dos ejemplos concretos por qué «un proyecto de OpenStack no es un servicio

@@ -740,11 +740,12 @@ dentro del propio sistema operativo para conectarse entre sí y hacia la tarjeta
 **Open vSwitch (OVS)** es un conmutador virtual programable de nivel profesional que soporta
 OpenFlow, túneles, calidad de servicio (QoS) y aislamiento avanzado. Como una regleta inteligente o
 un conmutador físico de armario implementado por software dentro del servidor. En nuestro
-laboratorio Caracal 2024.1 usamos **ML2 con Open vSwitch** (`neutron_plugin_agent: "openvswitch"`),
-donde puentes como `br-int` (puente de integración de instancias), `br-tun` (túneles) y `br-ex`
-(puente de red externa conectado a NIC2) articulan todo el tráfico. Un **contraejemplo** es asignar
-una dirección IP directamente a la tarjeta física conectada a `br-ex`: rompe el puente externo de
-Neutron.
+laboratorio **2026.1 Gazpacho** usamos **ML2 con Open vSwitch**
+(`neutron_plugin_agent: "openvswitch"`, ya que el mecanismo `linuxbridge` de Neutron fue retirado
+en 2026.1), donde puentes como `br-int` (puente de integración de instancias), `br-tun` (túneles) y
+`br-ex` (puente de red externa conectado a NIC2) articulan todo el tráfico. Un **contraejemplo** es
+asignar una dirección IP directamente a la tarjeta física conectada a `br-ex`: rompe el puente
+externo de Neutron.
 
 ### VLAN y VXLAN
 
@@ -922,10 +923,10 @@ nombre de cada empleado: existen perfiles como «visitante», «enfermería», �
 «mantenimiento». Si un profesional cambia de departamento, basta con cambiarle el rol asignado en
 ese ámbito. En OpenStack, **Keystone** define por defecto los roles **`admin`**, **`member`** y
 **`reader`** (solo lectura), y cada servicio evalúa sus reglas de autorización mediante archivos de
-política (`policy.yaml`) combinados con el alcance del token (proyecto, dominio o sistema). En
-**2024.1 Caracal**, Nova ya aplica por defecto las nuevas políticas RBAC seguras
-(`enforce_new_defaults = True`), mientras que Keystone, Neutron, Cinder y Glance las mantienen como
-opción activable (ver [Requisitos y versiones](../00-requisitos-y-versiones.md#38-keystone-y-políticas-rbac-en-20241-caracal)).
+política (`policy.yaml`) combinados con el alcance del token (proyecto, dominio o sistema). En **2026.1 Gazpacho**, Keystone, Nova, Neutron y Glance ya aplican por defecto las nuevas
+políticas RBAC seguras (`enforce_new_defaults = True` y `enforce_scope = True`), mientras que
+Cinder todavía las mantiene desactivadas por defecto (ver
+[Requisitos y versiones](../00-requisitos-y-versiones.md#38-keystone-y-políticas-rbac-en-20261-gazpacho)).
 Un **contraejemplo** de RBAC es compartir una única contraseña de `admin` entre todos los
 desarrolladores del equipo. El **error frecuente** consiste en confundir autenticación con
 autorización o asignar el rol `admin` a un usuario de proyecto que únicamente necesitaba `member`.
@@ -962,7 +963,7 @@ técnicos que debes entender antes de ejecutar el primer comando:
   (host) y la grúa (Docker/Podman) lo manipulan igual lleve lo que lleve dentro, y el contenido no
   se mezcla con la carga de los contenedores vecinos. En Kolla-Ansible cada componente de OpenStack
   (`keystone`, `nova_api`, `neutron_openvswitch_agent`, `nova_libvirt`) corre en su propio
-  contenedor, lo que permite fijar versiones exactas (como Caracal 2024.1) sin contaminar el
+  contenedor, lo que permite fijar versiones exactas (como Gazpacho 2026.1) sin contaminar el
   sistema operativo del nodo.
 - **Idempotencia (*idempotency*):** propiedad de una operación o receta de automatización por la
   cual ejecutarla **una vez o diez veces seguidas produce exactamente el mismo estado final** sin
@@ -1064,10 +1065,10 @@ systemctl status libvirtd
 virsh capabilities | head -n 40
 ```
 
-> 📘 **Nota de versión contrastada (2026-12-22):** según [packages.ubuntu.com](https://packages.ubuntu.com/),
-> `libvirt-daemon` corresponde a la serie **`10.0.x`** (`10.0.0`) en **Ubuntu 24.04 LTS (Noble)** y
-> a **`8.0.x`** (`8.0.0`) en **Ubuntu 22.04 LTS (Jammy)**. Consulta la selección de SO en
-> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241).
+> 📘 **Nota de versión contrastada (2026-12-26):** según [packages.ubuntu.com](https://packages.ubuntu.com/),
+> `libvirt-daemon` corresponde a la serie **`10.0.x`** (`10.0.0`) en **Ubuntu 24.04 LTS (Noble)**
+> (única versión de Ubuntu soportada como host en Kolla-Ansible 2026.1). Consulta la selección de
+> SO en [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261).
 
 ### B.4 Verificar la pertenencia del usuario al grupo `libvirt`
 
@@ -1088,17 +1089,17 @@ sudo usermod -aG libvirt "$USER"
 ## Laboratorio M0-01 · Diagnóstico de la capacidad de virtualización
 
 > 🟦 **Propuesto.** Se ejecuta en E2 sobre un nodo de pruebas desechable. Archiva la evidencia real
-> en `evidencias/m0/`.
+> en `evidencias/2026.1/`.
 
 | Campo | Descripción |
 |---|---|
 | **Objetivo** | Determinar si un nodo Linux (físico o VM) es apto para alojar máquinas virtuales con aceleración KVM y documentar el resultado |
 | **Conocimientos necesarios** | Parte A de M0 y manejo básico de Linux |
-| **Requisitos** | Acceso SSH a un nodo Ubuntu 24.04 LTS (o 22.04 LTS). ⚠️ Usa un **nodo de pruebas desechable** si vas a instalar `libvirtd` en el host; en nodos de cómputo de Kolla omite el paso 4 |
+| **Requisitos** | Acceso SSH a un nodo Ubuntu 24.04 LTS (Noble). ⚠️ Usa un **nodo de pruebas desechable** si vas a instalar `libvirtd` en el host; en nodos de cómputo de Kolla omite el paso 4 |
 | **Arquitectura** | Un solo nodo; comprobación de diagnóstico |
-| **Procedimiento** | 1. Comprobar extensión de CPU (`vmx`/`svm`). 2. Comprobar `/dev/kvm` y `kvm-ok`. 3. Comprobar módulos `kvm*`. 4. Comprobar `libvirt` (solo en nodo de pruebas). 5. Archivar el informe en `evidencias/m0/`. |
+| **Procedimiento** | 1. Comprobar extensión de CPU (`vmx`/`svm`). 2. Comprobar `/dev/kvm` y `kvm-ok`. 3. Comprobar módulos `kvm*`. 4. Comprobar `libvirt` (solo en nodo de pruebas). 5. Archivar el informe en `evidencias/2026.1/`. |
 | **Resultado esperado** | Informe con las cuatro comprobaciones y su interpretación |
-| **Comprobaciones** | `grep -Ec '(vmx|svm)' /proc/cpuinfo` > 0; `/dev/kvm` existe; `kvm-ok` confirma aceleración KVM |
+| **Comprobaciones** | `grep -Ec '(vmx\|svm)' /proc/cpuinfo` > 0; `/dev/kvm` existe; `kvm-ok` confirma aceleración KVM |
 | **Problemas frecuentes** | Consulta la tabla D.4 más abajo |
 
 **Comandos del laboratorio (🟦 Propuesto):**
@@ -1129,7 +1130,7 @@ crw-rw---- 1 root kvm 10, 232 ... /dev/kvm
 kvm_intel (o kvm_amd) ...
 kvm                   ...
 === 4. libvirt (solo en nodo de pruebas) ===
-10.0.0              # Ubuntu 24.04 LTS (8.0.0 en Ubuntu 22.04 LTS)
+10.0.0              # Ubuntu 24.04 LTS (Noble)
 active
 ```
 
@@ -1169,12 +1170,12 @@ Cuando dispongas de un nodo Linux del laboratorio (virtual o físico), determina
 3. Qué discos y particiones existen (`lsblk`) y cuánta memoria RAM libre hay (`free -h`).
 4. En un nodo de pruebas desechable, si `libvirtd` está activo y qué versión devuelve `virsh -v`.
 
-Entrega: un archivo en `evidencias/m0/` con los comandos ejecutados, la salida real y tu conclusión.
+Entrega: un archivo en `evidencias/2026.1/` con los comandos ejecutados, la salida real y tu conclusión.
 
 ## D.3 Escenario práctico
 
 > **Escenario.** Te entregan un nodo Linux nuevo y debes emitir un veredicto técnico sobre si sirve
-> como nodo de cómputo para OpenStack 2024.1 Caracal. Documenta qué comprobaciones de solo lectura
+> como nodo de cómputo para OpenStack 2026.1 Gazpacho. Documenta qué comprobaciones de solo lectura
 > ejecutarías (`lscpu`, `grep`, `/dev/kvm`, `lsblk`, `ip -br link`, memoria y versión del SO) y qué
 > recomendarías exactamente si `kvm-ok` falla o si el nodo solo tiene una tarjeta de red.
 
@@ -1194,7 +1195,7 @@ Entrega: un archivo en `evidencias/m0/` con los comandos ejecutados, la salida r
 
 - [NIST SP 800-145 — The NIST Definition of Cloud Computing](https://csrc.nist.gov/pubs/sp/800/145/final) (Mell y Grance, septiembre de 2011; consultada el 2026-12-22)
 - [KVM — documentación del kernel Linux](https://docs.kernel.org/virt/kvm/index.html) (consultada el 2026-12-22)
-- [Kolla-Ansible 2024.1 — support matrix](https://docs.openstack.org/kolla-ansible/2024.1/user/support-matrix.html) y [quickstart](https://docs.openstack.org/kolla-ansible/2024.1/user/quickstart.html) (consultadas el 2026-12-22)
+- [Kolla-Ansible 2026.1 — support matrix](https://docs.openstack.org/kolla-ansible/2026.1/user/support-matrix.html) y [quickstart](https://docs.openstack.org/kolla-ansible/2026.1/user/quickstart.html) (consultadas el 2026-12-26)
 - [Microsoft — Enable nested virtualization](https://learn.microsoft.com/en-us/virtualization/hyper-v-on-windows/user-guide/enable-nested-virtualization) (consultada el 2026-12-22)
 - [Paquetes oficiales de Ubuntu (`libvirt-daemon`)](https://packages.ubuntu.com/) (consultada el 2026-12-22)
 

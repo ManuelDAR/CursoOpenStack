@@ -53,9 +53,9 @@ En todos los ejemplos se usan estos valores de sustitución:
 
 | Archivo | Estado |
 |---|---|
-| `config/hyperv/globals.yml.example` | 🟦 Propuesto (plantilla E2a para OpenStack 2024.1 Caracal con Cinder y Swift) |
-| `config/hyperv/multinode.ini.example` | 🟦 Propuesto (plantilla de inventario multinodo para Perfil B) |
+| `config/hyperv/globals.yml.example` | 🟦 Propuesto (plantilla E2a para OpenStack 2026.1 Gazpacho con Cinder LVM y ProxySQL) |
+| `config/hyperv/multinode.ini.example` | 🟦 Propuesto (plantilla de inventario multinodo 2026.1 para Perfil B) |
 | `config/kolla/*`, `config/devstack/*`, `config/openstack/*`, `config/networks/*` | ⏳ Pendientes (se crearán en E2b/E2c/E3) |
 
 > Ninguna plantilla se marca 🟩 Verificado hasta que se despliegue y valide en el entorno real con
-> evidencias archivadas en `evidencias/`.
+> evidencias archivadas en `evidencias/2026.1/`.

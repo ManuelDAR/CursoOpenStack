@@ -7,7 +7,7 @@
 # Uso:        ./scripts/03-preflight-kolla.sh --phase pre
 #             sudo ./scripts/03-preflight-kolla.sh --phase post
 #             ./scripts/03-preflight-kolla.sh --phase pre --no-report
-# Requisito:  VM Linux (Ubuntu 22.04 LTS o Ubuntu 24.04 LTS); en --phase post
+# Requisito:  VM Linux Ubuntu 24.04 LTS (Noble); en --phase post
 #             se recomienda sudo si el usuario no pertenece al grupo docker
 # Estado:     🟦 PROPUESTO — no ejecutado
 # Ejecuta en: VM Linux del laboratorio (p. ej. lab-aio)
@@ -31,7 +31,7 @@ Opciones:
   --phase <pre|post>   Fase del preflight (por defecto: pre)
   --node <nombre>      Nombre lógico del nodo para el informe (por defecto: lab-aio)
   --output-dir <ruta>  Directorio donde guardar el informe local-*
-                       (por defecto: <repo>/evidencias/m2 si existe, o directorio actual)
+                       (por defecto: <repo>/evidencias/2026.1 si existe, o directorio actual)
   --no-report          Mostrar salida solo por terminal sin generar archivo local-*
   -h, --help           Mostrar esta ayuda
 
@@ -95,8 +95,8 @@ fi
 if [[ -z "${OUTPUT_DIR}" ]]; then
     script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     repo_root="$(cd -- "${script_dir}/.." && pwd)"
-    if [[ -d "${repo_root}/evidencias/m2" ]]; then
-        OUTPUT_DIR="${repo_root}/evidencias/m2"
+    if [[ -d "${repo_root}/evidencias/2026.1" ]]; then
+        OUTPUT_DIR="${repo_root}/evidencias/2026.1"
     else
         OUTPUT_DIR="${PWD}"
     fi
@@ -252,7 +252,7 @@ if [[ "${WRITE_REPORT}" == "true" ]]; then
             printf '| **Tipo de captura** | En ejecución (`scripts/03-preflight-kolla.sh --phase %s`, solo lectura) |\n' "${PHASE}"
             printf '| **Usuario / Privilegios** | [valor enmascarado por el script — indicar estándar o sudo al revisar] |\n'
             printf '| **Comando(s)** | `./scripts/03-preflight-kolla.sh --phase %s --node %s` |\n' "${PHASE}" "${NODE_NAME}"
-            printf '| **Versión relevante** | %s · OpenStack 2024.1 Caracal |\n\n' "${os_desc}"
+            printf '| **Versión relevante** | %s · OpenStack 2026.1 Gazpacho |\n\n' "${os_desc}"
             printf '## Salida real (sin editar)\n\n'
             printf '```text\n'
             cat "${TMP_OUT}"

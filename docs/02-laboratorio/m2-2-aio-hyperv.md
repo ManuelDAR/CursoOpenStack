@@ -1,50 +1,52 @@
-# M2-2 · OpenStack todo en uno sobre Hyper-V (Perfil A · Fase E2a)
+# M2-2 · OpenStack 2026.1 todo en uno sobre Hyper-V (Perfil A · Fase E2a)
 
-> 🟨 **Estado: ejecución en curso (Pasos 1–7 parcialmente archivados; Paso 7.5 y Pasos 8–10
-> propuestos).** Guía paso a paso para desplegar **OpenStack 2024.1 Caracal** en modalidad **todo
-> en uno (*all-in-one*)** sobre la máquina virtual preparada en
-> [M2-1 · Host Hyper-V](m2-1-host-hyperv.md), incluyendo **Keystone, Nova, Neutron (ML2/OVS),
-> Glance, Cinder (LVM), Swift (XFS + anillos, 3 discos / 3 réplicas) y Horizon**. Los pasos no
-> ejecutados permanecen como 🟦 Propuesto hasta archivar sus evidencias reales en
-> [evidencias/m2/](../../evidencias/m2/README.md).
+> 🟦 **Estado: propuesto (instalación nueva sobre OpenStack 2026.1 Gazpacho; sin despliegue
+> todavía).** Guía paso a paso para desplegar **OpenStack 2026.1 Gazpacho (SLURP)** en modalidad
+> **todo en uno (*all-in-one*)** sobre la máquina virtual limpia preparada en
+> [M2-1 · Host Hyper-V](m2-1-host-hyperv.md), incluyendo **Keystone, Nova/Placement, Neutron
+> (ML2/OVS), Glance, Cinder (LVM), MariaDB + ProxySQL, HAProxy + Keepalived y Horizon**. Archiva
+> todas las salidas reales en [evidencias/2026.1/](../../evidencias/2026.1/README.md).
 
-> ⚠️ **Aviso de seguridad obligatorio (Caracal *Unmaintained*).** OpenStack **2024.1 Caracal** está
-> en estado *Unmaintained* y **no recibe parches oficiales de seguridad**. Este despliegue sirve
-> únicamente como laboratorio aislado de estudio: **nunca expongas Horizon ni las API a Internet**,
-> no reutilices contraseñas reales y no almacenes datos sensibles ni personales.
+> **Instalación nueva y seguridad del laboratorio.** OpenStack **2026.1 Gazpacho** está en estado
+> *Maintained* hasta el 2027-10-27, pero las imágenes de `quay.io/openstack.kolla` están pensadas
+> para evaluación y pruebas (no para producción). Este despliegue es una **instalación nueva** (no
+> una actualización desde Caracal 2024.1; consulta
+> [CARACAL-2024.1-ESTADO.md](../historico/CARACAL-2024.1-ESTADO.md)): **nunca expongas Horizon ni
+> las API a Internet**, usa contraseñas exclusivas y no almacenes datos reales ni sensibles.
 
 > **Referencia central y neutralidad de hardware:** consulta versiones, fuentes y perfiles en
-> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241).
+> [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261).
 > El host de laboratorio puede ser **Intel** o **AMD** y cambiar entre ejecuciones: ninguna
 > comprobación exige un fabricante concreto ni el modelo del equipo. Los pasos destructivos llevan
 > la marca **⛔ PIDE CONFIRMACIÓN AL AUTOR**.
 
 ---
 
-## Paso 1 · Instalación del sistema operativo y comprobación de red
+## Paso 1 · Instalación de Ubuntu 24.04 LTS (Noble) y comprobación de red
 
-Instala un sistema operativo Linux soportado por Kolla-Ansible 2024.1 en la VM creada en M2-1:
-**Ubuntu 22.04 LTS (Jammy)** o **Ubuntu 24.04 LTS (Noble)**. Existen **dos variantes de
-instalación** válidas; el archivo de Netplan y el comportamiento en el arranque cambian según cuál
-elijas:
+Instala **Ubuntu 24.04 LTS (Noble)** en la VM limpia creada en M2-1. **Ubuntu 22.04 LTS (Jammy)
+dejó de estar soportado en Kolla-Ansible a partir de la serie 2025.1** (fuente:
+[matriz de soporte 2026.1](https://docs.openstack.org/kolla-ansible/2026.1/user/support-matrix.html),
+consultada el 2026-12-26). Existen **dos variantes de instalación** válidas:
 
 | Variante | Cómo se aprovisiona | Archivo de Netplan típico | Detalle operativo importante |
 |---|---|---|---|
-| **A · Instalador Ubuntu Server (ISO)** | Instalación interactiva paso a paso | `/etc/netplan/00-installer-config.yaml` | La configuración estática queda persistida directamente por Subiquity |
-| **B · Imagen cloud (*cloud image* + `seed.iso` / `cloud-init`)** | Disco base cloud (`cloudimg-rootfs`) + ISO `CIDATA` | `/etc/netplan/50-cloud-init.yaml` | `cloud-init` genera el YAML de red a partir del `network-config` del `seed.iso`. Si editas Netplan manualmente, conviene crear `/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg` (`network: {config: disabled}`) o definir la IP fija en `seed.iso` para evitar reversiones en reinicios *(en el entorno actual, el autor observó que la red no se revirtió tras varios reinicios; ver evidencias retroactivas en [`evidencias/m2/README.md`](../../evidencias/m2/README.md#evidencias-retroactivas-capturadas-después-de-ejecutar-los-pasos-17))* |
+| **A · Instalador Ubuntu Server 24.04 (ISO)** | Instalación interactiva paso a paso | `/etc/netplan/00-installer-config.yaml` | La configuración estática queda persistida directamente por Subiquity |
+| **B · Imagen cloud 24.04 (*cloud image* + `seed.iso` / `cloud-init`)** | Disco base cloud (`cloudimg-rootfs`) + ISO `CIDATA` (el asistente [`02-crear-vms-lab.ps1`](../../scripts/hyperv/02-crear-vms-lab.ps1) permite copiar/redimensionar la plantilla VHDX o dejar la ranura OS libre para adjuntarla/exponerla después) | `/etc/netplan/50-cloud-init.yaml` | `cloud-init` genera el YAML de red a partir del `network-config` del `seed.iso`. Si editas Netplan manualmente, conviene crear `/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg` (`network: {config: disabled}`) o definir la IP fija en `seed.iso` para evitar reversiones en reinicios |
 
-Asigna a **NIC1** (`lab-mgmt`) una IP estática parametrizada **`<IP_VM>/24`** (en el entorno
-actual: **`172.16.10.2/24`**, puerta de enlace `172.16.10.1`, DNS válido) y deja **NIC2**
+Asigna a **NIC1** (`lab-mgmt`) una IP estática parametrizada **`<IP_VM>/24`** (por ejemplo
+`172.16.10.2/24` o `172.16.10.10/24`, puerta de enlace `172.16.10.1`, DNS válido) y deja **NIC2**
 (`lab-provider`) **activa (`UP`) y sin dirección IPv4**.
 
 > **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** usuario estándar (`sudo` para aplicar
 > Netplan) · **Reversión:** restaurar el archivo YAML anterior en `/etc/netplan/` y ejecutar
-> `sudo netplan apply`.
+> `sudo netplan apply` · **Evidencia esperada:**
+> `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso1_so-red-discos_lab-aio.md`.
 
 ```bash
-# 🟨 EJECUTADO — verificación de SO, red, conectividad y discos (solo lectura)
-lsb_release -a
-ip -br addr           # NIC1 con <IP_VM>/24 (p. ej. 172.16.10.2/24); NIC2 UP SIN IPv4
+# 🟦 PROPUESTO — verificación de SO, red, conectividad y discos (solo lectura)
+lsb_release -a        # debe mostrar Ubuntu 24.04.x LTS (noble)
+ip -br addr           # NIC1 con <IP_VM>/24; NIC2 UP SIN IPv4
 ip route              # default via 172.16.10.1
 ping -c 3 172.16.10.1 # Informativo: 100 % pérdida NO bloquea el paso si hay salida a Internet
 ping -c 3 1.1.1.1     # Comprobación de enrutamiento y NAT por IP (sin depender de DNS)
@@ -54,30 +56,28 @@ lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT
 
 > **Sobre el `ping` a la puerta de enlace (`172.16.10.1`):** una pérdida del 100 % hacia
 > `172.16.10.1` **no bloquea el Paso 1** siempre que funcionen las comprobaciones de salida a
-> Internet por IP (`1.1.1.1`) y por nombre (`archive.ubuntu.com` / `google.com`). La causa más
-> probable (⚠️ no confirmada en el host) es que el cortafuegos de Windows bloquea ICMP Echo Request
-> entrante en `vEthernet (lab-mgmt)` mientras permite el tráfico NAT saliente (ver fila en
+> Internet por IP (`1.1.1.1`) y por nombre (`archive.ubuntu.com`). La causa más probable es que el
+> cortafuegos de Windows bloquee ICMP Echo Request entrante en `vEthernet (lab-mgmt)` mientras
+> permite el tráfico NAT saliente (ver fila en
 > [Diagnóstico rápido](#diagnóstico-rápido-de-incidencias-frecuentes-e2a)).
->
-> **Evidencia archivada:**
-> [`2026-12-23_m2-2-paso1_so-red-discos_lab-aio.md`](../../evidencias/m2/2026-12-23_m2-2-paso1_so-red-discos_lab-aio.md).
 
 ---
 
 ## Paso 2 · Usuario no root, SSH por clave, nombre de host y NTP
 
 > **Se ejecuta en:** VM Linux (`lab-aio`, y generación de clave en host Windows) · **Privilegios:**
-> `sudo` en la VM · **Reversión:** revertir `/etc/hosts`, `/etc/ssh/sshd_config.d/` o `chrony.conf`.
+> `sudo` en la VM · **Reversión:** revertir `/etc/hosts`, `/etc/ssh/sshd_config.d/` o `chrony.conf`
+> · **Evidencia esperada:** `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso2_hostname-hosts-ntp_lab-aio.md`.
 
 1. Crea o utiliza un usuario estándar con permisos `sudo` (no operes como `root`).
 2. Copia tu clave pública SSH desde el host Windows (`ssh-copy-id` o `~/.ssh/authorized_keys`),
    comprueba que entras por clave y desactiva la autenticación por contraseña en SSH
-   (`/etc/ssh/sshd_config.d/99-lab-hardening.conf`: `PasswordAuthentication no`).
-3. Asegura coherencia entre `hostname` y `/etc/hosts` usando la IP real **`<IP_VM>`** (en el
-   entorno actual: `172.16.10.2`):
+   (`/etc/ssh/sshd_config.d/99-lab-hardening.conf`: `PasswordAuthentication no`; comprueba luego
+   con `sudo sshd -T | grep -E 'passwordauthentication|pubkeyauthentication|permitrootlogin'`).
+3. Asegura coherencia entre `hostname` y `/etc/hosts` usando la IP real **`<IP_VM>`**:
 
 ```bash
-# 🟨 EJECUTADO — en la VM Linux (sustituye <IP_VM> por la IP real de NIC1, p. ej. 172.16.10.2)
+# 🟦 PROPUESTO — en la VM Linux (sustituye <IP_VM> por la IP real de NIC1)
 sudo hostnamectl set-hostname lab-aio
 # Añade en /etc/hosts (evitando duplicados): <IP_VM> lab-aio
 grep -E 'lab-aio' /etc/hosts
@@ -87,18 +87,15 @@ grep -E 'lab-aio' /etc/hosts
    hora* en Hyper-V en M2-1 §A.6):
 
 ```bash
-# 🟨 EJECUTADO — en la VM Linux
+# 🟦 PROPUESTO — en la VM Linux
 sudo apt update && sudo apt install -y chrony
 sudo systemctl enable --now chrony
 chronyc tracking
 chronyc sources -v
 ```
 
-> **Evidencia archivada:**
-> [`2026-12-23_m2-2-paso2_hostname-hosts-ntp_lab-aio.md`](../../evidencias/m2/2026-12-23_m2-2-paso2_hostname-hosts-ntp_lab-aio.md)
-> *(el `Skew: 1000000.000 ppm` recién arrancado `chrony` es normal; archiva la segunda captura
-> estable de `chronyc tracking`, el endurecimiento `sshd -T` y el estado post-reinicio siguiendo
-> las [evidencias retroactivas](../../evidencias/m2/README.md#evidencias-retroactivas-capturadas-después-de-ejecutar-los-pasos-17))*.
+*(Nota: un `Skew` alto justo al arrancar `chrony` es normal; repite `chronyc tracking` pasados unos
+minutos y archiva la lectura estable.)*
 
 ---
 
@@ -117,51 +114,50 @@ completos (sin duplicación en esta guía) viven en
      devuelve `> 0`, `lsmod` muestra `kvm` + `kvm_amd`.
    - En ambos casos: `/dev/kvm` presente (`root:kvm`) y `kvm-ok` devuelve
      `KVM acceleration can be used`.
-   - **Evidencia archivada:**
-     [`2026-12-23_m2-1-01_kvm-anidado_lab-aio.md`](../../evidencias/m2/2026-12-23_m2-1-01_kvm-anidado_lab-aio.md).
-2. **Prueba activa de arranque QEMU con KVM forzado (pendiente):**
+   - **Evidencia esperada:** `evidencias/2026.1/<AAAA-MM-DD>_m2-1-01_kvm-anidado_lab-aio.md`.
+2. **Prueba activa de arranque QEMU con KVM forzado:**
    - Integridad de CirrOS 0.6.2 verificada contra `MD5SUMS`, arranque con
      `qemu-system-x86_64 -accel kvm` (sin retroceso a TCG), tiempo hasta `cirros login:`
      registrado, `info kvm` → `kvm support: enabled` e `info accelerators` → `[kvm]` en el monitor
      de QEMU, y apagado limpio.
-   - **Evidencia esperada:** `evidencias/m2/<AAAA-MM-DD>_m2-1-01_arranque-qemu-kvm_lab-aio.md`.
+   - **Evidencia esperada:** `evidencias/2026.1/<AAAA-MM-DD>_m2-1-01_arranque-qemu-kvm_lab-aio.md`.
 
 ---
 
-## Paso 4 · Entorno virtual, Ansible y Kolla-Ansible (`unmaintained/2024.1`)
+## Paso 4 · Entorno virtual, Ansible 12–13 y Kolla-Ansible (`stable/2026.1`)
 
 > **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** `sudo` para paquetes `apt`, usuario
-> estándar para el `venv` · **Reversión:** borrar `~/venv-kolla`.
+> estándar para el `venv` · **Reversión:** borrar `~/venv-kolla` · **Evidencia esperada:**
+> `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso4_venv-kolla-ansible_lab-aio.md`.
 
-> **Verificación de `upper-constraints` (comprobada con `curl -I` / `-IL` el 2026-12-24):**
-> `https://releases.openstack.org/constraints/upper/2024.1` devuelve **`HTTP/1.1 301 Moved Permanently`**
-> hacia **`https://opendev.org/openstack/requirements/raw/branch/unmaintained/2024.1/upper-constraints.txt`**,
-> que responde **`HTTP/1.1 200 OK`** (`text/plain; charset=utf-8`). Si algún cliente no siguiera la
-> redirección `301`, usa directamente la URL destino de `opendev.org`.
+> **Novedades verificadas de 2026.1 (consultadas el 2026-12-26):**
+> - Dependencia APT añadida en la [guía rápida 2026.1](https://docs.openstack.org/kolla-ansible/2026.1/user/quickstart.html):
+>   **`libdbus-glib-1-dev`**. Ya no hacen falta `parted` ni `xfsprogs` al no desplegarse Swift.
+> - Requisitos en `requirements.txt` de `stable/2026.1`: **`ansible-core>=2.19,!=2.19.0,<2.21`**
+>   (Ansible 12–13) y **Python `>= 3.11`** (Ubuntu 24.04 trae Python 3.12).
+> - `https://releases.openstack.org/constraints/upper/2026.1` responde **`200 OK`** (redirige a
+>   `https://opendev.org/openstack/requirements/raw/branch/stable/2026.1/upper-constraints.txt`) y
+>   fija **`python-openstackclient===9.0.1`**.
 
 ```bash
-# 🟨 EJECUTADO — dependencias del controlador en la VM
+# 🟦 PROPUESTO — dependencias del controlador en la VM (Ubuntu 24.04 LTS Noble)
 sudo apt update
-sudo apt install -y git python3-dev libffi-dev gcc libssl-dev python3-venv lvm2 parted xfsprogs
+sudo apt install -y git python3-dev libffi-dev gcc libssl-dev libdbus-glib-1-dev python3-venv lvm2
 
 python3 -m venv ~/venv-kolla
 source ~/venv-kolla/bin/activate
 pip install -U pip
 
-# Rango verificado en notas de versión 2024.1: ansible-core>=2.15,<2.16.99
-# (en Ubuntu 24.04 con Python 3.12, usa '>=2.16,<2.16.99')
-pip install 'ansible-core>=2.16,<2.16.99'
+# Rango verificado para Kolla-Ansible 2026.1 (Ansible 12–13, evita 2.19.0)
+pip install 'ansible-core>=2.19,!=2.19.0,<2.20.99'
 
-# Kolla-Ansible 2024.1 desde la rama remota verificada unmaintained/2024.1
-# (alternativa PyPI: pip install 'kolla-ansible>=18.0.0,<19.0.0')
-pip install git+https://opendev.org/openstack/kolla-ansible@unmaintained/2024.1
+# Kolla-Ansible 2026.1 desde la rama oficial stable/2026.1 (serie 22.x)
+pip install git+https://opendev.org/openstack/kolla-ansible@stable/2026.1
 
-# Cliente OpenStack alineado con Caracal mediante upper-constraints oficiales
-# (alternativa directa si falla la redirección 301:
-#  https://opendev.org/openstack/requirements/raw/branch/unmaintained/2024.1/upper-constraints.txt)
-pip install python-openstackclient -c https://releases.openstack.org/constraints/upper/2024.1
+# Cliente OpenStack alineado con Gazpacho 2026.1 (9.0.1) mediante upper-constraints oficiales
+pip install python-openstackclient -c https://releases.openstack.org/constraints/upper/2026.1
 
-# Instalar dependencias de colecciones de Ansible y copiar plantillas base
+# Instalar dependencias de colecciones de Ansible (ansible-collection-kolla 9.x) y plantillas
 kolla-ansible install-deps
 sudo mkdir -p /etc/kolla
 sudo chown "$USER:$USER" /etc/kolla
@@ -170,148 +166,111 @@ cp ~/venv-kolla/share/kolla-ansible/ansible/inventory/all-in-one ~/all-in-one
 
 kolla-ansible --version
 ansible --version
+ansible-galaxy collection list | grep -i kolla
 openstack --version
 ```
 
-> **Evidencia archivada:**
-> [`2026-12-23_m2-2-paso4_venv-kolla-ansible_lab-aio.md`](../../evidencias/m2/2026-12-23_m2-2-paso4_venv-kolla-ansible_lab-aio.md)
-> (`kolla-ansible 18.8.1`, `ansible [core 2.16.20]`, `Python 3.12.3`, `openstack 6.6.1`).
-
 ---
 
-## Paso 5 · Preparación de discos (Cinder LVM y Swift XFS)
+## Paso 5 · Preparación del disco de Cinder (grupo de volúmenes LVM `cinder-volumes`)
 
-> **⛔ PIDE CONFIRMACIÓN AL AUTOR** antes de ejecutar `pvcreate`, `vgcreate`, `parted` o `mkfs.xfs`.
-> Comprueba primero con `lsblk` qué dispositivo (`/dev/sdX`) corresponde exactamente al disco de
-> Cinder y cuáles a los discos de Swift para **no borrar jamás el disco del sistema operativo**.
+> **⛔ PIDE CONFIRMACIÓN AL AUTOR** antes de ejecutar `pvcreate` o `vgcreate`. Comprueba primero con
+> `lsblk` qué dispositivo (`/dev/sdX`) corresponde exactamente al disco de Cinder para **no borrar
+> jamás el disco del sistema operativo**.
 
-> **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** `sudo` · **Reversión:** para Cinder,
-> `sudo vgremove cinder-volumes && sudo pvremove /dev/sdX`; para Swift, `sudo wipefs -a /dev/sdY1`
-> y `sudo wipefs -a /dev/sdY`.
-
-### 5.1 Disco de Cinder (grupo de volúmenes LVM `cinder-volumes`)
+> **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** `sudo` · **Reversión:**
+> `sudo vgremove cinder-volumes && sudo pvremove /dev/sdX` · **Evidencia esperada:**
+> `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso5_cinder-lvm_lab-aio.md`.
 
 ```bash
-# 🟨 EJECUTADO — ⛔ PIDE CONFIRMACIÓN AL AUTOR (sustituir /dev/sdb por el disco Cinder real)
+# 🟦 PROPUESTO — ⛔ PIDE CONFIRMACIÓN AL AUTOR (sustituir /dev/sdb por el disco Cinder real)
 lsblk
 sudo pvcreate /dev/sdb
 sudo vgcreate cinder-volumes /dev/sdb
 sudo vgs
 ```
 
-### 5.2 Discos de Swift (tabla GPT `KOLLA_SWIFT_DATA` y formato XFS — NO LVM)
-
-Procedimiento contrastado en la [guía de Swift de Kolla-Ansible 2024.1](https://docs.openstack.org/kolla-ansible/2024.1/reference/storage/swift-guide.html)
-(consultada el 2026-12-22), aplicando la decisión adoptada en
-[Requisitos y versiones §1](../00-requisitos-y-versiones.md#opciones-de-dispositivos-y-réplicas-para-swift-en-un-solo-nodo-de-almacenamiento)
-(**3 discos dedicados y 3 réplicas**, p. ej. `sdc sdd sde` → etiquetas `d0`, `d1`, `d2`):
-
-```bash
-# 🟨 EJECUTADO — ⛔ PIDE CONFIRMACIÓN AL AUTOR (verificar letras exactas con lsblk)
-index=0
-for d in sdc sdd sde; do
-    sudo parted "/dev/${d}" -s -- mklabel gpt mkpart KOLLA_SWIFT_DATA 1 -1
-    sudo mkfs.xfs -f -L "d${index}" "/dev/${d}1"
-    (( index++ ))
-done
-
-# Comprobación de etiquetas GPT y XFS
-lsblk -o NAME,SIZE,PARTLABEL,FSTYPE,LABEL
-```
-
-> **Evidencia archivada:**
-> [`2026-12-23_m2-2-pasos5-7_discos-globals-passwords_lab-aio.md`](../../evidencias/m2/2026-12-23_m2-2-pasos5-7_discos-globals-passwords_lab-aio.md).
-> *(Los anillos de Swift se generan tras `bootstrap-servers` y el Paso 7.5, en el Paso 8.2.)*
+> **Por qué no hay Paso 5.2 de discos XFS para Swift:** Kolla-Ansible eliminó el soporte para
+> desplegar Swift en la serie `2025.1`. El dominio Object Storage (5 % del COA) se cubre en
+> [M10 · Object Storage (Swift)](../coa/m10-object-storage-swift.md) mediante teoría 2026.1 y rutas
+> auxiliares opcionales fuera de Kolla-Ansible.
 
 ---
 
-## Paso 6 · Comprobación de registros y configuración de `/etc/kolla/globals.yml`
+## Paso 6 · Comprobación de imágenes en Quay.io y configuración de `/etc/kolla/globals.yml`
 
-> ⚠️ **Pendiente de evidencia en la VM (`<AAAA-MM-DD>_m2-2-paso6_registro-imagenes_lab-aio.md`).**
-> La guía rápida de Kolla-Ansible 2024.1 apunta por defecto a **`quay.io/openstack.kolla`**, pero
-> Caracal está en estado *Unmaintained*. **No des por supuesta** la ausencia o presencia de
-> etiquetas `2024.1-*` sin ejecutar antes la comprobación reproducible siguiente desde tu propia VM
-> y archivar la salida en `evidencias/m2/`.
+En Kolla-Ansible 2026.1 (`ansible/group_vars/all/common.yml`), el registro por defecto es
+**`quay.io/openstack.kolla`** y, con `kolla_base_distro: "ubuntu"`, la etiqueta generada
+automáticamente es **`2026.1-ubuntu-noble`** (verificadas 29 imágenes núcleo activas el 2026-12-26).
 
-### 6.1 Prueba reproducible de disponibilidad en ambos registros (solo lectura)
+### 6.1 Comprobación reproducible desde la VM (solo lectura)
 
-> **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** usuario estándar · **Evidencia:**
-> `evidencias/m2/<AAAA-MM-DD>_m2-2-paso6_registro-imagenes_lab-aio.md`.
+> **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** usuario estándar · **Evidencia
+> esperada:** `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso6_registro-imagenes_lab-aio.md`.
 
 ```bash
-# 🟦 PROPUESTO — comprobar etiquetas 2024.1-* en AMBOS registros antes de fijar globals.yml
-for img in keystone swift-base; do
-    echo "=== quay.io/openstack.kolla/${img} (etiquetas 2024.1*) ==="
-    curl -fsSL "https://quay.io/api/v1/repository/openstack.kolla/${img}/tag/?filter_tag_name=like:2024.1" \
+# 🟦 PROPUESTO — confirmar conectividad y etiquetas 2026.1-ubuntu-noble desde la propia VM
+for img in keystone nova-api neutron-server cinder-volume proxysql horizon; do
+    echo "=== quay.io/openstack.kolla/${img} (etiquetas 2026.1-ubuntu-noble) ==="
+    curl -fsSL "https://quay.io/api/v1/repository/openstack.kolla/${img}/tag/?filter_tag_name=like:2026.1-ubuntu-noble" \
         | python3 -c "import sys,json; d=json.load(sys.stdin); print([(t['name'], t.get('last_modified','')) for t in d.get('tags',[])])"
-
-    echo "=== docker.io/kolla/${img} (etiquetas 2024.1*) ==="
-    curl -fsSL "https://hub.docker.com/v2/repositories/kolla/${img}/tags/?name=2024.1&page_size=20" \
-        | python3 -c "import sys,json; d=json.load(sys.stdin); print([(t['name'], t.get('last_updated','')) for t in d.get('results',[])])"
 done
 ```
 
-*(Opcional, solo después de instalar Docker en el Paso 8.1: contrasta además el manifiesto OCI con
-`sudo docker manifest inspect quay.io/openstack.kolla/swift-base:2024.1-ubuntu-jammy` y
-`sudo docker manifest inspect docker.io/kolla/swift-base:2024.1-ubuntu-jammy`.)*
-
-### 6.2 Decisión condicional para `docker_registry` y `docker_namespace` (⚠️ hasta archivar 6.1)
-
-Aplica únicamente el caso que demuestre tu evidencia `<AAAA-MM-DD>_m2-2-paso6_registro-imagenes_lab-aio.md`:
-
-| Resultado observado en la prueba 6.1 | Valores en `/etc/kolla/globals.yml` |
-|---|---|
-| **Caso A:** `quay.io/openstack.kolla` devuelve etiquetas `2024.1-ubuntu-jammy` | `docker_registry: "quay.io"` y `docker_namespace: "openstack.kolla"` *(valor por defecto de Kolla-Ansible 2024.1)* |
-| **Caso B:** `quay.io/openstack.kolla` devuelve lista vacía `[]`, y `docker.io/kolla` sí devuelve `2024.1-ubuntu-jammy` | `docker_registry: "docker.io"` y `docker_namespace: "kolla"` *(⚠️ confirmar con `kolla-ansible pull` en 8.3)* |
-| **Caso C:** ninguno de los dos registros devuelve `2024.1-*` | Construir imágenes locales con `kolla-build` sobre la rama `unmaintained/2024.1` y publicarlas en un registro local |
-
-### 6.3 Configuración de `/etc/kolla/globals.yml`
+### 6.2 Configuración de `/etc/kolla/globals.yml`
 
 Usa la plantilla [config/hyperv/globals.yml.example](../../config/hyperv/globals.yml.example) como
-base y sustituye los marcadores `<REGISTRO_CONFIRMADO>` y `<NAMESPACE_CONFIRMADO>` según el
-resultado de 6.1 (⚠️ no decidas `docker_registry` / `docker_namespace` sin archivar esa prueba):
+base. Fíjate en tres puntos específicos de **Kolla-Ansible 2026.1**:
+
+1. **No declares `distro_python_version`** (variable eliminada en 2026.1) ni `enable_swift`
+   (retirado en 2025.1).
+2. **Fija explícitamente `enable_cinder_backup: false`**: en 2026.1 su valor por defecto es `true`
+   con `cinder_backup_driver: "ceph"`, lo que falla en un laboratorio LVM sin Ceph.
+3. **ProxySQL** se activa automáticamente junto con MariaDB (`enable_proxysql: "{{ enable_mariadb }}"`),
+   sin configuración manual adicional.
 
 > **Se ejecuta en:** VM Linux (`lab-aio`) · **Archivo:** `/etc/kolla/globals.yml` (sin contraseñas).
 
 ```yaml
 ---
-# ── Registro e identidad (2024.1 Caracal) ────────────────
-# ⚠️ Ajustar según evidencia <AAAA-MM-DD>_m2-2-paso6_registro-imagenes_lab-aio.md:
-#   Caso A: docker_registry: "quay.io"   / docker_namespace: "openstack.kolla"
-#   Caso B: docker_registry: "docker.io" / docker_namespace: "kolla"
-docker_registry: "<REGISTRO_CONFIRMADO>"
-docker_namespace: "<NAMESPACE_CONFIRMADO>"
+# ── Registro e identidad (OpenStack 2026.1 Gazpacho) ─────
+# Valores por defecto de Kolla-Ansible 2026.1 (etiqueta generada: 2026.1-ubuntu-noble)
+docker_registry: "quay.io"
+docker_namespace: "openstack.kolla"
 kolla_base_distro: "ubuntu"
-openstack_release: "2024.1"
+openstack_release: "2026.1"
 
 # ── Motor de contenedores ────────────────────────────────
-kolla_container_engine: "docker"        # valor por defecto en 2024.1 (podman soportado)
+kolla_container_engine: "docker"        # valor por defecto en 2026.1 (podman soportado)
 
 # ── Red (esquema de 2 NIC) ───────────────────────────────
 network_interface: "eth0"               # sustituir por nombre real de NIC1 (lab-mgmt)
 neutron_external_interface: "eth1"      # sustituir por nombre real de NIC2 (lab-provider, SIN IP)
 kolla_internal_vip_address: "172.16.10.250"   # IP libre en 172.16.10.0/24 (distinta de <IP_VM>)
 
-# HAProxy y Keepalived: valores por defecto ("yes") en la guía rápida all-in-one y en la guía
-# de HAProxy de Kolla-Ansible 2024.1 (docs.openstack.org/kolla-ansible/2024.1/.../haproxy-guide.html).
-# Alternativa oficial si no quieres una VIP dedicada: enable_haproxy: "no" y enable_keepalived: "no"
-# asignando a kolla_internal_vip_address la IP real de NIC1 (<IP_VM>).
-enable_haproxy: "yes"
+# HAProxy y Keepalived: valores por defecto (true) en la guía rápida all-in-one y en la guía
+# de HAProxy de Kolla-Ansible 2026.1. Alternativa oficial sin VIP dedicada: fijar enable_haproxy:
+# false y enable_keepalived: false asignando a kolla_internal_vip_address la IP real de NIC1.
+enable_haproxy: true
 
 # ── Mecanismo de red ML2/OVS explícito ───────────────────
+# Opciones válidas en 2026.1: openvswitch (defecto) u ovn (linuxbridge retirado)
 neutron_plugin_agent: "openvswitch"
 
 # ── Cómputo (exige haber superado el Paso 3) ─────────────
 nova_compute_virt_type: "kvm"
 
-# ── Almacenamiento: Cinder (LVM) y Swift (XFS + anillos) ─
-enable_cinder: "yes"
-enable_cinder_backend_lvm: "yes"
-enable_swift: "yes"
+# ── Almacenamiento: Cinder (LVM, sin Ceph) ───────────────
+enable_cinder: true
+enable_cinder_backend_lvm: true
+enable_cinder_backup: false             # en 2026.1 por defecto es true con driver ceph
+
+# ── Optimización opcional de RAM (Heat no entra en el COA)
+enable_heat: false
 
 # ── Seguridad del laboratorio aislado ────────────────────
-kolla_enable_tls_internal: "no"
-kolla_enable_tls_external: "no"
+kolla_enable_tls_internal: false
+kolla_enable_tls_external: false
 ```
 
 ---
@@ -321,21 +280,17 @@ kolla_enable_tls_external: "no"
 > **Se ejecuta en:** VM Linux (`lab-aio`, `venv-kolla` activo) · **Privilegios:** usuario propietario
 > de `/etc/kolla` (`chmod 600`) · **Seguridad:** `/etc/kolla/passwords.yml` **nunca** se copia al
 > repositorio, **nunca** se imprime su contenido en evidencias ni se reutilizan sus valores fuera
-> del laboratorio.
+> del laboratorio · **Evidencia esperada:**
+> `evidencias/2026.1/<AAAA-MM-DD>_m2-2-pasos6-7_globals-passwords_lab-aio.md` (solo permisos de
+> `passwords.yml` y contenido sin secretos de `globals.yml`).
 
 ```bash
-# 🟨 EJECUTADO
+# 🟦 PROPUESTO
 source ~/venv-kolla/bin/activate
 kolla-genpwd
 chmod 600 /etc/kolla/passwords.yml
 ls -l /etc/kolla/passwords.yml
 ```
-
-> **Evidencia archivada:**
-> [`2026-12-23_m2-2-pasos5-7_discos-globals-passwords_lab-aio.md`](../../evidencias/m2/2026-12-23_m2-2-pasos5-7_discos-globals-passwords_lab-aio.md)
-> *(para capturar el contenido sin secretos de `/etc/kolla/globals.yml` y permisos de `passwords.yml`
-> tras editar con `nano`, consulta las
-> [evidencias retroactivas](../../evidencias/m2/README.md#evidencias-retroactivas-capturadas-después-de-ejecutar-los-pasos-17))*.
 
 ---
 
@@ -343,27 +298,28 @@ ls -l /etc/kolla/passwords.yml
 
 > 🟦 **Propuesto (obligatorio antes de `bootstrap-servers` y antes de `prechecks`/`deploy`).**
 > Automatizado en solo lectura por [`scripts/03-preflight-kolla.sh`](../../scripts/03-preflight-kolla.sh).
-> **Evidencia esperada:** `evidencias/m2/<AAAA-MM-DD>_m2-2-paso7-5_preflight-dbus-docker_lab-aio.md`
+> **Evidencia esperada:** `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso7-5_preflight-dbus-docker_lab-aio.md`
 > (el script guarda primero con prefijo `local-` para que revises privacidad y escribas tu
 > interpretación antes de renombrarlo).
 
-### Qué instala `bootstrap-servers` para Docker en Ubuntu (verificado en `openstack.kolla` 2024.1)
+### Qué instala `bootstrap-servers` para Docker en Ubuntu 24.04 (verificado en `ansible-collection-kolla` 9.x / `stable/2026.1`)
 
-Según el código de la colección `openstack.kolla` (`unmaintained/2024.1`, roles `baremetal`,
-`packages` y `docker`, verificado el 2026-12-24), con `enable_docker_repo: true` (por defecto en
-Ubuntu):
+Según el rol `openstack.kolla.docker` (`stable/2026.1`, verificado el 2026-12-26), con
+`enable_docker_repo: true` (por defecto):
 
 1. Instala `ca-certificates` y `gnupg`, descarga la clave GPG desde
    `https://download.docker.com/linux/ubuntu/gpg` en `/etc/apt/keyrings/docker.asc` y crea el
    repositorio DEB822 `/etc/apt/sources.list.d/docker.sources` apuntando a
-   **`https://download.docker.com/linux/ubuntu`** (`Suites: <noble|jammy>`, `Components: stable`).
+   **`https://download.docker.com/linux/ubuntu`** (`Suites: noble`, `Components: stable`).
 2. Enmascara temporalmente `docker.service` durante la instalación APT e instala **`docker-ce`**
-   (que arrastra `docker-ce-cli` y `containerd.io`) junto con **`apparmor`**.
+   (`docker-ce-cli` y `containerd.io`) junto con **`apparmor`**.
 3. Escribe `/etc/docker/daemon.json` con **`"iptables": false`**, **`"bridge": "none"`** y
-   **`"ip-forward": false`** (para que Neutron/OVS controle las reglas de red), y después
-   desenmascara, habilita y arranca `docker.service` a través de `systemd` (que depende de `dbus`).
-4. Retira paquetes potencialmente conflictivos de Ubuntu (`lxd`, `lxc`, `open-iscsi`) e instala el
-   SDK de Python para Docker (`openstack.kolla.docker_sdk`).
+   **`"ip-forward": false`** (para que Neutron/OVS controle las reglas de red).
+4. Detecta automáticamente si Docker emplea el *snapshotter* de `containerd` (`overlayfs` /
+   `io.containerd.snapshotter.v1`, presente en Docker 29+) y configura `/etc/containerd/config.toml`
+   antes de desenmascarar, habilitar y arrancar `docker.service` mediante `systemd` (`dbus`).
+5. Retira paquetes conflictivos de Ubuntu (`lxd`, `lxc`, `open-iscsi`) e instala el SDK de Python
+   para Docker.
 
 ### 7.5.1 Preflight previo a `bootstrap-servers` (`--phase pre`, solo lectura)
 
@@ -373,7 +329,7 @@ existen restos conflictivos** de Docker (`docker.io`, `docker-doc`, `docker-comp
 `docker` no esté instalado todavía en este punto es **normal** (lo instalará `bootstrap-servers`).
 
 > **Se ejecuta en:** VM Linux (`lab-aio`) · **Privilegios:** usuario estándar · **Impacto:** solo
-> lectura (genera informe `local-*` sin sobrescribir).
+> lectura (genera informe `local-*` en `evidencias/2026.1/` sin sobrescribir).
 
 ```bash
 # 🟦 PROPUESTO — preflight previo (solo lectura)
@@ -397,7 +353,6 @@ mínimo** compatible con la configuración `"bridge": "none"` de Kolla:
 sudo ./scripts/03-preflight-kolla.sh --phase post --node lab-aio
 
 # 🟦 PROPUESTO — 2) prueba activa de contenedor mínimo compatible con "bridge": "none" de Kolla
-# ⚠️ Pendiente de verificar en E2a (descarga hello-world desde Docker Hub si no está en caché)
 sudo docker run --rm --network none hello-world
 ```
 
@@ -416,39 +371,46 @@ sudo docker run --rm --network none hello-world
 
 | Síntoma | Causa probable | Comprobación | Solución |
 |---|---|---|---|
-| `systemctl is-active dbus` no es `active` o `busctl` falla con `Failed to connect to bus` | `dbus` no instalado, dañado o sesión/socket del bus del sistema caído | `dpkg-query -W dbus`, `systemctl status dbus --no-pager`, `journalctl -u dbus -b` | Instala `dbus` si faltaba; revisa el error exacto en `journalctl`. **No reinicies `dbus` en caliente**: aplica un reinicio controlado de la VM (`sudo reboot`) tras corregir la causa |
+| `systemctl is-active dbus` no es `active` o `busctl` falla con `Failed to connect to bus` | `dbus` no instalado, dañado o socket del bus del sistema caído | `dpkg-query -W dbus`, `systemctl status dbus --no-pager`, `journalctl -u dbus -b` | Instala `dbus` si faltaba; revisa el error exacto en `journalctl`. **No reinicies `dbus` en caliente**: aplica un reinicio controlado de la VM (`sudo reboot`) tras corregir la causa |
 | En `--phase pre` aparecen instalados `docker.io`, `containerd`, `runc`, `podman-docker` o snap `docker` | Paquetes heredados de Ubuntu o Snap que colisionan con `docker-ce` y `containerd.io` de `download.docker.com` | `dpkg-query -W ...` y `snap list` en la salida de `--phase pre` | **⛔ PIDE CONFIRMACIÓN AL AUTOR** antes de retirar paquetes conflictivos (`sudo apt remove …` / `sudo snap remove docker`) y vuelve a ejecutar `--phase pre` antes de `bootstrap-servers` |
 | `bootstrap-servers` falla al configurar `download.docker.com` o descargar `/etc/apt/keyrings/docker.asc` | Sin salida a Internet/DNS, hora desincronizada (`chrony`) que rompe TLS o repositorio APT previo corrupto | `curl -fsSI https://download.docker.com/linux/ubuntu/gpg`, `chronyc tracking`, `ls -la /etc/apt/sources.list.d/` | Corrige DNS/NAT o sincronización horaria, limpia archivos `.list`/`.sources` rotos y repite `bootstrap-servers` |
-| Tras `bootstrap-servers`, `docker.service` queda `masked`, `failed` o `inactive` | Fallo intermedio durante `install.yml` (que enmascara `docker.service` temporalmente) o sintaxis inválida en `/etc/docker/daemon.json` | `systemctl status docker --no-pager`, `ls -l /etc/systemd/system/docker.service`, `journalctl -u docker -b`, `python3 -m json.tool /etc/docker/daemon.json` | Corrige el error de `daemon.json`, desenmascara si procediera (`sudo systemctl unmask docker`) y re-ejecuta `bootstrap-servers` para restablecer el estado idempotente |
-| `docker info` falla con `permission denied` o muestra *storage driver* `vfs` / *cgroup driver* inesperado (`cgroupfs` en Ubuntu 24.04) | Usuario fuera del grupo `docker`, falta `overlay` en kernel o `daemon.json` mal configurado (⚠️ pendiente de confirmar drivers reales en E2a) | `sudo docker info --format '{{.Driver}} / {{.CgroupDriver}}'` y `cat /etc/docker/daemon.json` | Ejecuta con `sudo` (no es necesario añadir usuarios sin privilegios al grupo `docker`); si `StorageDriver` no es `overlay2`, verifica soporte `overlay` en el kernel antes de continuar |
-| `docker run --rm hello-world` falla con `network bridge not found` o error de red | `bootstrap-servers` fija `"bridge": "none"` e `"iptables": false` en `/etc/docker/daemon.json` (⚠️ pendiente de verificar comportamiento exacto en E2a) | `cat /etc/docker/daemon.json` y `sudo docker network ls` | Ejecuta la prueba mínima con **`--network none`** (`sudo docker run --rm --network none hello-world`) o `--network host` |
+| Tras `bootstrap-servers`, `docker.service` queda `masked`, `failed` o `inactive` | Fallo intermedio durante `install.yml` (que enmascara `docker.service` temporalmente) o sintaxis inválida en `/etc/docker/daemon.json` | `systemctl status docker --no-pager`, `ls -l /etc/systemd/system/docker.service`, `journalctl -u docker -b`, `python3 -m json.tool /etc/docker/daemon.json` | Corrige el error de `daemon.json`, desenmascara si procediera (`sudo systemctl unmask docker`) y re-ejecuta `bootstrap-servers` |
+| `docker info` falla con `permission denied` o muestra *storage driver* `vfs` | Usuario fuera del grupo `docker` o módulo `overlay` ausente en el kernel | `sudo docker info --format '{{.Driver}} / {{.CgroupDriver}}'` y `cat /etc/docker/daemon.json` | Ejecuta con `sudo`; en Ubuntu 24.04 con Docker 29+ son válidos tanto `overlayfs` (*snapshotter* `containerd`, soportado por `ansible-collection-kolla` 9.x) como `overlay2` con `systemd` |
+| `docker run --rm hello-world` falla con `network bridge not found` o error de red | `bootstrap-servers` fija `"bridge": "none"` e `"iptables": false` en `/etc/docker/daemon.json` | `cat /etc/docker/daemon.json` y `sudo docker network ls` | Ejecuta la prueba mínima con **`--network none`** (`sudo docker run --rm --network none hello-world`) o `--network host` |
 
 ---
 
-## Paso 8 · Ciclo de despliegue y generación de anillos de Swift
+## Paso 8 · Ciclo de despliegue con Kolla-Ansible 2026.1
 
-Subcomandos contrastados en la [guía rápida](https://docs.openstack.org/kolla-ansible/2024.1/user/quickstart.html),
-[operación](https://docs.openstack.org/kolla-ansible/2024.1/user/operating-kolla.html),
-[guía de Swift](https://docs.openstack.org/kolla-ansible/2024.1/reference/storage/swift-guide.html)
-y el código fuente de `tools/kolla-ansible` (`unmaintained/2024.1`, verificado el 2026-12-24).
+Subcomandos contrastados en la [guía rápida 2026.1](https://docs.openstack.org/kolla-ansible/2026.1/user/quickstart.html),
+[operación 2026.1](https://docs.openstack.org/kolla-ansible/2026.1/user/operating-kolla.html) y el
+código fuente de `kolla_ansible/ansible.py`, `cli/commands.py`, `utils.py` y
+`ansible/roles/prechecks/tasks/registry_checks.yml` (`stable/2026.1`, verificados el 2026-12-26).
 
-### Elevación de privilegios (`sudo`) en `kolla-ansible` 2024.1
+### Elevación de privilegios (`sudo`) y sintaxis de la nueva CLI Python en 2026.1
 
-En Kolla-Ansible 2024.1 (`kolla-ansible --help`), el script contenedor **no acepta `-K` ni
-`--ask-become-pass` directamente** (falla con error de `getopt`). En su lugar, documenta la
-variable de entorno **`EXTRA_OPTS`** para pasar argumentos adicionales a `ansible-playbook`:
+En **Kolla-Ansible 2026.1**, el antiguo script Bash `tools/kolla-ansible` fue sustituido por una
+CLI en Python (`cliff`). Esto introduce **tres cambios exactos** respecto a 2024.1:
 
-- **Forma recomendada (contraseña interactiva, nunca en texto plano en línea de comandos):**
+1. **Orden de argumentos:** el subcomando va **antes** de `-i`:
+   `kolla-ansible <subcomando> -i ~/all-in-one`.
+2. **Petición interactiva de contraseña `sudo` (`ANSIBLE_BECOME_ASK_PASS=true`):** la nueva CLI
+   Python **no** acepta `-K` / `--ask-become-pass` ni lee la antigua variable `EXTRA_OPTS`. Como
+   `kolla-ansible` ejecuta `ansible-playbook` heredando el entorno y la terminal, en
+   `ansible-core` 2.19/2.20 la petición interactiva de `sudo` se activa con la variable oficial de
+   Ansible **`ANSIBLE_BECOME_ASK_PASS=true`**:
 
-  ```bash
-  # 🟦 PROPUESTO — pide la contraseña de sudo de forma interactiva (BECOME password:)
-  EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one <subcomando>
-  # Equivalente corto: EXTRA_OPTS="-K" kolla-ansible -i ~/all-in-one <subcomando>
-  ```
+   ```bash
+   # 🟦 PROPUESTO — pide la contraseña de sudo de forma interactiva (BECOME password:)
+   ANSIBLE_BECOME_ASK_PASS=true kolla-ansible <subcomando> -i ~/all-in-one
+   ```
 
-  *(Si prefieres no repetir el prefijo en la misma sesión de terminal, puedes exportar
-  `export EXTRA_OPTS="--ask-become-pass"` al iniciar el despliegue y retirarlo al terminar con
-  `unset EXTRA_OPTS`.)*
+   *(Si prefieres no repetir el prefijo durante la sesión, ejecuta
+   `export ANSIBLE_BECOME_ASK_PASS=true` al empezar y `unset ANSIBLE_BECOME_ASK_PASS` al terminar,
+   o configura `become_ask_pass = True` bajo `[privilege_escalation]` en `ansible.cfg`.)*
+3. **Salvaguarda `--use-test-images` en `prechecks`:** `registry_checks.yml` detiene `prechecks`
+   cuando detecta `quay.io/openstack.kolla` salvo que pases explícitamente **`--use-test-images`**.
+
 - **Prohibido:** **nunca** pases `-e ansible_become_pass=<contraseña>` en la línea de comandos
   (queda expuesta en `~/.bash_history`, en la consola y en `ps aux`).
 - **Alternativa opcional — `sudo` sin contraseña (`sudoers`, SOLO LABORATORIO):**
@@ -469,71 +431,21 @@ variable de entorno **`EXTRA_OPTS`** para pasar argumentos adicionales a `ansibl
 Asegúrate de haber completado antes el **Paso 7.5.1 (`--phase pre`)**:
 
 ```bash
-# 🟦 PROPUESTO — elevación interactiva de sudo mediante EXTRA_OPTS
+# 🟦 PROPUESTO — elevación interactiva de sudo mediante ANSIBLE_BECOME_ASK_PASS
 source ~/venv-kolla/bin/activate
-EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one bootstrap-servers
+ANSIBLE_BECOME_ASK_PASS=true kolla-ansible bootstrap-servers -i ~/all-in-one
 ```
 
 Al terminar `bootstrap-servers`, **ejecuta obligatoriamente el Paso 7.5.2 (`--phase post` +
-contenedor mínimo)** antes de continuar con los pasos 8.2 y 8.3.
+contenedor mínimo)** antes de continuar con el Paso 8.2.
 
-### 8.2 Generar y rebalancear los anillos de Swift (antes de `prechecks` y `deploy`)
-
-Una vez superado el Paso 7.5.2 (Docker verificado), construye los tres anillos (`object`, `account`
-y `container`) en `/etc/kolla/config/swift/`. El script deriva automáticamente **`STORAGE_IP`** a
-partir de la interfaz real declarada en `network_interface` (en el entorno actual: `eth0` →
-`172.16.10.2`) y toma **`DOCKER_REGISTRY`** y **`DOCKER_NAMESPACE`** de `/etc/kolla/globals.yml`
-(confirmados en el Paso 6, sin fijar un registro concreto):
-
-```bash
-# 🟦 PROPUESTO — 3 discos dedicados (d0, d1, d2) y 3 réplicas; IP y registro leídos de globals.yml
-NET_IFACE="$(awk -F'"' '/^network_interface:/ {print $2}' /etc/kolla/globals.yml)"
-STORAGE_IP="$(ip -4 -o addr show dev "${NET_IFACE}" | awk '{print $4}' | cut -d/ -f1 | head -n1)"
-DOCKER_REGISTRY="$(awk -F'"' '/^docker_registry:/ {print $2}' /etc/kolla/globals.yml)"
-DOCKER_NAMESPACE="$(awk -F'"' '/^docker_namespace:/ {print $2}' /etc/kolla/globals.yml)"
-IMAGE_TAG="2024.1-ubuntu-jammy"
-SWIFT_IMAGE="${DOCKER_REGISTRY}/${DOCKER_NAMESPACE}/swift-base:${IMAGE_TAG}"
-REPLICAS=3
-DISKS="0 1 2"
-
-echo "Interfaz: ${NET_IFACE} · STORAGE_IP: ${STORAGE_IP} · Imagen: ${SWIFT_IMAGE}"
-test -n "${STORAGE_IP}" || { echo "ERROR: no se pudo resolver STORAGE_IP desde ${NET_IFACE}"; exit 1; }
-
-mkdir -p /etc/kolla/config/swift
-sudo docker pull "${SWIFT_IMAGE}"
-
-# Crear builders (part_power=10, replicas=3, min_part_hours=1)
-for ring in object account container; do
-    sudo docker run --rm -v /etc/kolla/config/swift/:/etc/kolla/config/swift/ "${SWIFT_IMAGE}" \
-        swift-ring-builder "/etc/kolla/config/swift/${ring}.builder" create 10 "${REPLICAS}" 1
-done
-
-# Registrar dispositivos en cada anillo (object:6000, account:6001, container:6002)
-for i in ${DISKS}; do
-    sudo docker run --rm -v /etc/kolla/config/swift/:/etc/kolla/config/swift/ "${SWIFT_IMAGE}" \
-        swift-ring-builder /etc/kolla/config/swift/object.builder add "r1z1-${STORAGE_IP}:6000/d${i}" 1
-    sudo docker run --rm -v /etc/kolla/config/swift/:/etc/kolla/config/swift/ "${SWIFT_IMAGE}" \
-        swift-ring-builder /etc/kolla/config/swift/account.builder add "r1z1-${STORAGE_IP}:6001/d${i}" 1
-    sudo docker run --rm -v /etc/kolla/config/swift/:/etc/kolla/config/swift/ "${SWIFT_IMAGE}" \
-        swift-ring-builder /etc/kolla/config/swift/container.builder add "r1z1-${STORAGE_IP}:6002/d${i}" 1
-done
-
-# Rebalancear los tres anillos (genera los archivos *.ring.gz)
-for ring in object account container; do
-    sudo docker run --rm -v /etc/kolla/config/swift/:/etc/kolla/config/swift/ "${SWIFT_IMAGE}" \
-        swift-ring-builder "/etc/kolla/config/swift/${ring}.builder" rebalance
-done
-
-ls -la /etc/kolla/config/swift/
-```
-
-### 8.3 Prechecks, descarga de imágenes y punto de control previo a `deploy`
+### 8.2 Prechecks (`--use-test-images`), descarga de imágenes (`pull`) y punto de control
 
 ```bash
 # 🟦 PROPUESTO — en la VM Linux (con Paso 7.5 superado)
 source ~/venv-kolla/bin/activate
-EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one prechecks
-EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one pull
+ANSIBLE_BECOME_ASK_PASS=true kolla-ansible prechecks -i ~/all-in-one --use-test-images
+ANSIBLE_BECOME_ASK_PASS=true kolla-ansible pull -i ~/all-in-one
 ```
 
 **Punto de retorno recomendado antes de `deploy`:**
@@ -545,27 +457,40 @@ EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one pull
    *(⚠️ validar en E2a su compatibilidad real con `ExposeVirtualizationExtensions` activo)*.
 3. Vuelve a arrancar la VM (`Start-VM -Name "<nombre-vm-en-hyperv>"`).
 
-### 8.4 Despliegue (`deploy`) y generación de credenciales (`post-deploy`)
+### 8.3 Despliegue (`deploy`) y generación de credenciales (`post-deploy`)
 
 ```bash
 # 🟦 PROPUESTO — en la VM Linux (venv-kolla activo)
 source ~/venv-kolla/bin/activate
-EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one deploy
-EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one post-deploy
+ANSIBLE_BECOME_ASK_PASS=true kolla-ansible deploy -i ~/all-in-one
+ANSIBLE_BECOME_ASK_PASS=true kolla-ansible post-deploy -i ~/all-in-one
 ```
 
-`post-deploy` genera `/etc/kolla/clouds.yaml` y `/etc/kolla/admin-openrc.sh`. **Nunca** versiones
-esos archivos en Git.
+`post-deploy` genera `/etc/kolla/clouds.yaml` (método principal recomendado en la guía rápida
+2026.1) y `/etc/kolla/admin-openrc.sh`. Para usar `clouds.yaml` sin copiar credenciales al
+repositorio:
+
+```bash
+# 🟦 PROPUESTO — preparar acceso CLI con clouds.yaml (alternativa: source /etc/kolla/admin-openrc.sh)
+mkdir -p ~/.config/openstack
+cp /etc/kolla/clouds.yaml ~/.config/openstack/clouds.yaml
+chmod 600 ~/.config/openstack/clouds.yaml
+export OS_CLOUD=kolla-admin
+```
+
+**Nunca** versiones `/etc/kolla/clouds.yaml`, `~/.config/openstack/clouds.yaml` ni
+`/etc/kolla/admin-openrc.sh` en Git.
 
 ---
 
 ## Paso 9 · Verificación de servicios y seguridad de exposición
 
-> **Se ejecuta en:** VM Linux (`lab-aio`, `venv-kolla` activo).
+> **Se ejecuta en:** VM Linux (`lab-aio`, `venv-kolla` activo) · **Evidencia esperada:**
+> `evidencias/2026.1/<AAAA-MM-DD>_m2-2-paso9_verificacion-servicios_lab-aio.md`.
 
 ```bash
-# 🟦 PROPUESTO — verificación de los 7 componentes (Keystone, Nova, Neutron, Glance, Cinder, Swift, Horizon)
-source /etc/kolla/admin-openrc.sh
+# 🟦 PROPUESTO — verificación de los servicios desplegados en 2026.1
+export OS_CLOUD=kolla-admin   # o bien: source /etc/kolla/admin-openrc.sh
 
 # En evidencias públicas, evita volcar el campo `id` del token (X-Auth-Token):
 openstack token issue -c expires -c project_id -c user_id
@@ -575,19 +500,19 @@ openstack compute service list
 openstack network agent list          # debe mostrar agentes OVS, L3, DHCP y metadata
 openstack image list
 openstack volume service list
-openstack object store account show
 
-# Comprobar contenedor libvirt y dominio KVM
-sudo docker ps --filter name=nova_libvirt
+# Comprobar contenedores críticos de 2026.1 (libvirt, ProxySQL, MariaDB, Cinder LVM, kolla_toolbox)
+sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' \
+    | grep -E 'NAMES|nova_libvirt|proxysql|mariadb|kolla_toolbox|cinder_volume|tgtd|iscsid|horizon'
 sudo docker exec nova_libvirt virsh list --all
 
-# Comprobar Horizon y en qué interfaces escuchan los puertos (seguridad §4.7)
+# Comprobar Horizon y en qué interfaces escuchan los puertos (seguridad del laboratorio)
 curl -I http://172.16.10.250/
-sudo ss -tulpn | grep -E ':80|:5000|:8774|:9292|:9696|:8776|:8080'
+sudo ss -tulpn | grep -E ':80|:5000|:8774|:9292|:9696|:8776'
 ```
 
-**Comprobación de exposición (§4.7):** verifica que los puertos de Horizon y las API escuchan en la
-red interna privada `172.16.10.0/24` (NAT interno de Hyper-V sin reenvío de puertos desde tu red
+**Comprobación de exposición:** verifica que los puertos de Horizon y las API escuchan únicamente en
+la red interna privada `172.16.10.0/24` (NAT interno de Hyper-V sin reenvío de puertos desde tu red
 doméstica ni desde Internet) y que `ip -br addr` en la VM no tiene ninguna IP pública.
 
 ---
@@ -603,7 +528,7 @@ cubrir todos los criterios de aceptación de E2a:
 
 ```bash
 # 🟦 PROPUESTO
-source /etc/kolla/admin-openrc.sh
+export OS_CLOUD=kolla-admin   # o bien: source /etc/kolla/admin-openrc.sh
 
 # 1. Keystone: proyecto y usuario con rol limitado (member)
 openstack project create lab-proyecto
@@ -648,13 +573,6 @@ openstack server add floating ip vm-prueba <FLOATING_IP>
 openstack volume create --size 1 vol-prueba
 openstack server add volume vm-prueba vol-prueba
 # Dentro de la instancia (cirros@<FLOATING_IP>): lsblk, sudo mkfs.ext4 /dev/vdb, sudo mount /dev/vdb /mnt
-
-# 6. Swift: crear contenedor, subir y recuperar un objeto
-echo "prueba swift e2a" > /tmp/prueba-swift.txt
-openstack container create lab-container
-openstack object create lab-container /tmp/prueba-swift.txt
-openstack object save lab-container /tmp/prueba-swift.txt --file /tmp/prueba-swift-descargado.txt
-diff -u /tmp/prueba-swift.txt /tmp/prueba-swift-descargado.txt
 ```
 
 **Comprobación SSH desde el host Windows:** copia la clave privada de prueba a tu usuario local en
@@ -678,7 +596,7 @@ ssh -i <ruta-clave-privada> cirros@172.16.30.<X>
   ```bash
   # 🟦 PROPUESTO — ⛔ PIDE CONFIRMACIÓN AL AUTOR
   source ~/venv-kolla/bin/activate
-  EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one destroy --yes-i-really-really-mean-it
+  ANSIBLE_BECOME_ASK_PASS=true kolla-ansible destroy -i ~/all-in-one --yes-i-really-really-mean-it
   ```
 
 - **Opción B — Restaurar el punto de control en Hyper-V (host Windows, VM apagada):**
@@ -694,13 +612,13 @@ ssh -i <ruta-clave-privada> cirros@172.16.30.<X>
 
 | Síntoma | Causa probable | Comprobación | Solución |
 |---|---|---|---|
-| `ping 172.16.10.1` da 100 % de pérdida, pero hay salida a Internet | Cortafuegos de Windows bloqueando ICMP Echo Request entrante en `vEthernet (lab-mgmt)` (⚠️ causa más probable, sin confirmar en el host) | `ping -c 3 1.1.1.1` y `ping -c 3 archive.ubuntu.com` en la VM; opcional en Windows: `Get-NetFirewallProfile` y reglas `*Echo*` | No bloquea el Paso 1 si hay salida por IP y por nombre; no es necesario abrir ICMP en el host |
-| `kolla-ansible` falla con `Missing sudo password` o error de `getopt` al usar `-K` | `kolla-ansible` no acepta `-K` directo; requiere pasarlo vía `EXTRA_OPTS` | `kolla-ansible --help` | Ejecutar con `EXTRA_OPTS="--ask-become-pass" kolla-ansible -i ~/all-in-one <subcomando>` |
-| `kolla-ansible pull` da `404` / `manifest unknown` | Registro/etiqueta en `/etc/kolla/globals.yml` sin imágenes `2024.1-ubuntu-jammy` | Repetir la consulta del Paso 6.1 sobre `quay.io/openstack.kolla` y `docker.io/kolla` | Ajustar `docker_registry` y `docker_namespace` al registro que devuelva `2024.1-ubuntu-jammy` (o usar `kolla-build` local si ninguno responde) |
-| `prechecks` falla en la VIP | `kolla_internal_vip_address` ocupada (o igual a `<IP_VM>` con `enable_haproxy: "yes"`) | `ip addr` y `ping 172.16.10.250` | Elegir una IP libre en la subred de gestión distinta de `<IP_VM>` |
+| `ping 172.16.10.1` da 100 % de pérdida, pero hay salida a Internet | Cortafuegos de Windows bloqueando ICMP Echo Request entrante en `vEthernet (lab-mgmt)` | `ping -c 3 1.1.1.1` y `ping -c 3 archive.ubuntu.com` en la VM; opcional en Windows: `Get-NetFirewallProfile` y reglas `*Echo*` | No bloquea el Paso 1 si hay salida por IP y por nombre; no es necesario abrir ICMP en el host |
+| `kolla-ansible` falla con `Missing sudo password` o `unrecognized arguments` | En 2026.1 el subcomando va antes de `-i` y la CLI Python no acepta `-K` ni `EXTRA_OPTS` | `kolla-ansible --help` y `kolla-ansible bootstrap-servers --help` | Ejecutar `ANSIBLE_BECOME_ASK_PASS=true kolla-ansible <subcomando> -i ~/all-in-one` |
+| `prechecks` falla con `Kolla images from quay.io/openstack.kolla namespace are meant only for testing purposes` | Salvaguarda de `registry_checks.yml` en Kolla-Ansible 2026.1 | Revisar el mensaje exacto de la tarea `Check if using quay.io/openstack.kolla images` | Añadir **`--use-test-images`** al comando `prechecks`: `ANSIBLE_BECOME_ASK_PASS=true kolla-ansible prechecks -i ~/all-in-one --use-test-images` |
+| `cinder_backup` falla al iniciar o busca `/etc/ceph/ceph.conf` | En 2026.1 `enable_cinder_backup` es `true` por defecto con `cinder_backup_driver: "ceph"` | `grep -E 'cinder' /etc/kolla/globals.yml` y `sudo docker logs cinder_backup` | Fijar `enable_cinder_backup: false` en `/etc/kolla/globals.yml` y ejecutar `reconfigure` o `deploy` |
+| `prechecks` falla en la VIP | `kolla_internal_vip_address` ocupada (o igual a `<IP_VM>` con `enable_haproxy: true`) | `ip addr` y `ping 172.16.10.250` | Elegir una IP libre en la subred de gestión distinta de `<IP_VM>` |
 | Instancias no alcanzan la red externa | `neutron_external_interface` tiene IP asignada | `ip -br addr` en NIC2 | Retirar la IP de NIC2 y dejarla activa para `br-ex` |
-| `cinder-volume` falla al iniciar | No existe el VG `cinder-volumes` | `sudo vgs` | Crear PV y VG en el disco de Cinder (Paso 5.1) |
-| Contenedores de Swift fallan al iniciar | Faltan particiones `KOLLA_SWIFT_DATA`/XFS, los anillos `.ring.gz` o `STORAGE_IP` no coincide con `network_interface` | `lsblk -o NAME,PARTLABEL,LABEL`, `ls /etc/kolla/config/swift/` y `ip -4 -o addr show dev eth0` | Etiquetar discos (Paso 5.2) y regenerar anillos derivando `STORAGE_IP` de `network_interface` (Paso 8.2) |
+| `cinder-volume` falla al iniciar | No existe el VG `cinder-volumes` | `sudo vgs` | Crear PV y VG en el disco de Cinder (Paso 5) |
 | Instancia en `ERROR` | Falta `/dev/kvm` o `nova_compute_virt_type` incorrecto | `kvm-ok` y `sudo docker logs nova_compute` | Completar y verificar [Lab M2-1-01](../../labs/m2-entorno/m2-1-01-verificacion-kvm-anidado/README.md) |
 | SSH por IP flotante no responde desde Windows | Falta regla TCP 22 en grupo de seguridad o vNIC de Windows en `lab-provider` | `openstack security group rule list default`; `Get-NetIPAddress` | Añadir regla TCP 22 y verificar `172.16.30.1/24` en `vEthernet (lab-provider)` |
 
@@ -712,17 +630,19 @@ ssh -i <ruta-clave-privada> cirros@172.16.30.<X>
 
 La fase **E2a** solo se considera completada cuando existan evidencias reales (fecha ISO, nodo,
 comando y salida real sin editar, sin secretos, sin datos personales ni modelo del equipo) en
-[evidencias/m2/](../../evidencias/m2/README.md) para **los siete puntos siguientes**:
+[evidencias/2026.1/](../../evidencias/2026.1/README.md) para **los seis puntos siguientes**:
 
 1. `/dev/kvm` presente (`kvm_intel` o `kvm_amd` según el host) y arranque de dominio QEMU con
    aceleración `-accel kvm` verificada (`info kvm` → `kvm support: enabled`, no TCG).
-2. Todos los servicios activos (`Keystone`, `Nova`, `Neutron`, `Glance`, `Cinder`, `Swift`,
-   `Horizon`) y endpoints en el catálogo.
+2. Todos los servicios desplegados activos (`Keystone`, `Nova/Placement`, `Neutron`, `Glance`,
+   `Cinder`, `Horizon`, `MariaDB + ProxySQL`, `HAProxy + Keepalived`) y endpoints en el catálogo.
 3. Una instancia accesible por SSH mediante IP flotante desde el host Windows.
 4. Un volumen de Cinder creado, adjuntado y montado dentro de la instancia.
-5. Un contenedor de Swift con un objeto subido y recuperado.
-6. Una imagen subida a Glance.
-7. Un proyecto y un usuario con rol limitado (`member`) creados en Keystone.
+5. Una imagen subida a Glance.
+6. Un proyecto y un usuario con rol limitado (`member`) creados en Keystone.
+
+*(Nota: **Swift** dejó de ser desplegable con Kolla-Ansible en la serie `2025.1` y no forma parte de
+los criterios de E2a; consulta su tratamiento en [M10 · Object Storage (Swift)](../coa/m10-object-storage-swift.md).)*
 
 > **Revisión obligatoria antes de publicar evidencias:** elimina o enmascara contraseñas, tokens,
 > claves privadas, correos personales, modelos exactos de equipo/CPU y direcciones IP públicas.
@@ -731,13 +651,13 @@ comando y salida real sin editar, sin secretos, sin datos personales ni modelo d
 
 ## Referencias
 
-- [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-caracal-20241)
-- [Kolla-Ansible 2024.1 — quickstart](https://docs.openstack.org/kolla-ansible/2024.1/user/quickstart.html)
-- [Kolla-Ansible 2024.1 — HAProxy guide](https://docs.openstack.org/kolla-ansible/2024.1/reference/high-availability/haproxy-guide.html)
-- [Kolla-Ansible 2024.1 — operating Kolla](https://docs.openstack.org/kolla-ansible/2024.1/user/operating-kolla.html)
-- [Kolla-Ansible 2024.1 — Swift guide](https://docs.openstack.org/kolla-ansible/2024.1/reference/storage/swift-guide.html)
-- [Kolla-Ansible 2024.1 — Cinder guide](https://docs.openstack.org/kolla-ansible/2024.1/reference/storage/cinder-guide.html)
-- [Kolla-Ansible 2024.1 — Neutron guide](https://docs.openstack.org/kolla-ansible/2024.1/reference/networking/neutron.html)
+- [Requisitos y versiones](../00-requisitos-y-versiones.md#2-versión--requisitos-gazpacho-20261)
+- [Kolla-Ansible 2026.1 — quickstart](https://docs.openstack.org/kolla-ansible/2026.1/user/quickstart.html)
+- [Kolla-Ansible 2026.1 — HAProxy guide](https://docs.openstack.org/kolla-ansible/2026.1/reference/high-availability/haproxy-guide.html)
+- [Kolla-Ansible 2026.1 — operating Kolla](https://docs.openstack.org/kolla-ansible/2026.1/user/operating-kolla.html)
+- [Kolla-Ansible 2026.1 — Cinder guide](https://docs.openstack.org/kolla-ansible/2026.1/reference/storage/cinder-guide.html)
+- [Kolla-Ansible 2026.1 — Neutron guide](https://docs.openstack.org/kolla-ansible/2026.1/reference/networking/neutron.html)
+- [Kolla-Ansible 2026.1 — notas de versión](https://docs.openstack.org/releasenotes/kolla-ansible/2026.1.html)
 - [QEMU — Invocation](https://www.qemu.org/docs/master/system/invocation.html) y [QEMU Monitor](https://www.qemu.org/docs/master/system/monitor.html)
 
 ---

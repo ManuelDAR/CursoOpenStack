@@ -60,4 +60,4 @@ laboratorios se distribuyen en consecuencia.
 | Image Management | 5 % | M11 |
 
 > ℹ️ Los pesos provienen de la documentación oficial consultada en la fecha registrada en
-> [Requisitos y versiones](../00-requisitos-y-versiones.md#4-evidencia-sobre-la-versión-evaluada-en-el-examen-coa).
+> [Requisitos y versiones](../00-requisitos-y-versiones.md#5-dominios-y-pesos-del-examen-coa).

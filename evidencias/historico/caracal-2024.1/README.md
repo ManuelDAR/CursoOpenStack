@@ -1,8 +1,8 @@
 # Evidencias del módulo M2 — Fase E2a (Host Hyper-V y Perfil A AIO)
 
 > 🟨 **Estado: ejecución en curso (E2a parcial).** Este directorio recoge las capturas y salidas
-> reales de la fase **E2a** ([M2-1](../../docs/02-laboratorio/m2-1-host-hyperv.md) y
-> [M2-2](../../docs/02-laboratorio/m2-2-aio-hyperv.md)). Ya existen evidencias reales de M2-1 y de
+> reales de la fase **E2a** ([M2-1](../../../docs/02-laboratorio/m2-1-host-hyperv.md) y
+> [M2-2](../../../docs/02-laboratorio/m2-2-aio-hyperv.md)). Ya existen evidencias reales de M2-1 y de
 > los Pasos 1–7 de M2-2; faltan las evidencias retroactivas, la prueba activa de arranque QEMU con
 > KVM, el registro de imágenes (Paso 6), el preflight `dbus`/`docker` (Paso 7.5), las capturas
 > pendientes del host Windows y los Pasos 8–10 (despliegue y criterios de aceptación). Mientras no

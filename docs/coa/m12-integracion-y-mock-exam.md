@@ -90,8 +90,8 @@ nivel intermedio ([OpenStack Integrator](../integrador/README.md)):
 
 1. Completa y documenta con evidencias ambos exámenes simulados dentro del límite de 3 horas.
 2. Verifica que todos los dominios de la [matriz de cobertura](../00-cobertura-examen.md) (Compute,
-   Networking, Identity, Block Storage, Object Storage e Image Management) cuentan con evidencias
-   reales archivadas en `evidencias/`.
-3. Si OpenInfra publicara confirmación textual de una versión distinta a la inferida (2024.1
-   Caracal), registra las diferencias reales observadas en
-   [Requisitos y versiones](../00-requisitos-y-versiones.md#4-evidencia-sobre-la-versión-evaluada-en-el-examen-coa).
+   Networking, Identity, Block Storage, Image Management y cobertura de Object Storage) cuentan con
+   evidencias archivadas en `evidencias/2026.1/`.
+3. Si OpenInfra publicara confirmación textual sobre la versión evaluada del COA, registra las
+   diferencias reales observadas frente al laboratorio **2026.1 Gazpacho** en
+   [Requisitos y versiones](../00-requisitos-y-versiones.md#4-relación-entre-la-versión-del-laboratorio-20261-y-el-examen-coa).
